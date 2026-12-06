@@ -1,0 +1,22 @@
+# Known to be too slow for now (2026-12-02): about 61 s with proofs against the 30 s limit
+CommAlgCat.instMonoidalCategory._proof_12
+CommAlgCat.instMonoidalCategory._proof_18
+CommAlgCat.instMonoidalCategory
+# Certified in their cones in 60 s to 230 s, one at a time (2026-12-05): over or near the 120 s of a side check
+Data.exists_isSteep._proof_1_14
+Data.chain₂_pairTranslates_eq_smul_chain
+exists_global_root
+isCrystalline_of_trace_limit
+IsGaloisCovering.smoothOfRelativeDimension_baseChange
+geomPoints._proof_8
+exists_primitive_period_comparison
+hodgeTateMap_galois_twist
+exists_hasHodgeTateWeight
+UniversalFamily.congruence_step
+exists_model
+Data.exists_common_hecke_rallis
+CMLattice.translatedWpDeriv_add_mem_multiPhiRing._proof_1_15
+DenominatorLe.rank_one_bound
+BaseLevel.exists_diagOp_mem_ellIntegralForms
+exists_baseLevel
+stdClassSum_period_eq_zero

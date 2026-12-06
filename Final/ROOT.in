@@ -1,0 +1,22 @@
+(* Written to Final/ROOT by Final/mk_root.sh, with the last session of the chain (chain/ROOT) as
+   @CHAIN@ and its last theory as @LAST@ (in GRH_Lean.thy).
+
+   The session of the final theorem: on the chain of the Lean modules with their proofs checked
+   (no lean_skip_proofs, no lean_fast_forward, no lean_trust: each of these is an oracle, and the
+   audit at the end of GRH_Lean fails on it), the statements in HOL (session GRH_Statement, whose
+   theories are loaded here from their sources, as are those of the AFP entries they need) and
+   the bridge from the checked Lean theorem to the HOL statement. *)
+session GRH_Lean in "." = @CHAIN@ +
+  options [timeout = 14400]
+  sessions
+    "HOL-Library"
+    "HOL-Algebra"
+    "HOL-Number_Theory"
+    "HOL-Computational_Algebra"
+    Dirichlet_L
+    Zeta_Function
+    Gauss_Sums
+    GRH_Base
+    GRH_Statement
+  theories
+    GRH_Lean

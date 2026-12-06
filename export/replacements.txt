@@ -1,0 +1,11 @@
+# Proofs replaced for the export (ConeExport.lean, readReplacements): original, replacement.
+# The replacements are in ../reproofs (compiled to ../reproofs_olean), with the same statements.
+IsCutBessel.norm_floorForm_le Split.norm_floorForm_le
+hasBandLimits_of_isCutBessel Split.hasBandLimits_of_isCutBessel
+Filling.IsFillingLevel.exists_intermediateGroup_one_prime Filling.Split.IsFillingLevel.exists_intermediateGroup_one_prime
+exists_lie_line Split.exists_lie_line
+Data.fourierOp_mem_column Split.Data.fourierOp_mem_column
+CutsOutLocus.IsNoetherNormalization.pullback_injective Split.CutsOutLocus.IsNoetherNormalization.pullback_injective
+# the inductive type Envelope.SolutionName has no implementation: these two proofs use a WType in its place
+Envelope.exists_functorial_test Split.Envelope.exists_functorial_test
+exists_padicTest_cover Split.exists_padicTest_cover

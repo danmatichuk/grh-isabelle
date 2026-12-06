@@ -1,0 +1,4 @@
+[submodule "Leanabelle"]
+	path = Leanabelle
+	url = git@github.com:danmatichuk/Leanabelle.git
+	branch = exec-checker
