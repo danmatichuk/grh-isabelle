@@ -13,5 +13,9 @@ Sessions split at modules that failed in a longer session, so that what passed k
 50a / 50b / 50 (KernelReduction alone in 50b, 1 thread), 51a to 51g / 51 (GaloisWeight in 51c,
 CrystallineCohomology in 51e and GaloisRep in 51g, each at 1 thread). Sessions 51, 52 and 53
 certify sequentially (lean_certify_futures = 0): in futures mode their heavy certifications piled
-up and ran out of store. `run_loop.sh` builds one session per build; the run_*.sh scripts are the
-runs of 7 Dec 2026 in order.
+up and ran out of store. To build it: `bash build_chain.sh` (Cygwin). It holds what the ROOT and the theories cannot: the
+second user home and the pinned checker, the 30G heap cap (checked, in D:/isa_alt's
+etc/settings), 64-bit Poly/ML, the threads of each session (4 for 48, 51a, 51b, 51d, 51f, 51, 52
+and 53; 1 for 50b, 51c, 51e, 51g; 12 for the rest), one session per build in the ROOT's order, and
+a check of the free Windows commit before each session. The run_*.sh scripts are the runs of
+7 Dec 2026 that got there, in order.
