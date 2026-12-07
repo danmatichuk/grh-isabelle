@@ -1,4 +1,5 @@
 #!/bin/bash
+while [ -e /cygdrive/d/Code/grh-lean/cones/retry/s/busy.lock ]; do sleep 20; done   # another check of this set is running
 # (Cygwin) check the cones of a retry set: one session per module, side checks one at a time
 #   bash check_retry.sh <tag> <seconds per declaration> <sessions at once> [debug: 1] [sessions...]
 # without sessions: all of the set. With debug, the hooks write to retry/<tag>/debug.
