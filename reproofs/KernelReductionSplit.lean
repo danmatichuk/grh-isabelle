@@ -35,6 +35,33 @@ attribute [local simp] algebraMap_eq_inl' cancel_mono Spec.map_inj CommRingCat.h
   RingHom.ext_iff TrivSqZeroExt.ext_iff entrywise fst_sum snd_sum sub_eq_zero_of_eq vecMulVec
   Function.Embedding.punit specMap
 
+/-- Morphisms a : A₁ → B, b : A₂ → B over S into a group object vanish together when, after
+identifications X ≅ A₁.left, X ≅ A₂.left, their underlying morphisms agree with one c : X → B. -/
+lemma zero_iff_of_left_eq {S X : Scheme} {A₁ A₂ B : Over S} [AddObj B] (a : A₁ ⟶ B) (b : A₂ ⟶ B)
+    (e₁ : X ≅ A₁.left) (e₂ : X ≅ A₂.left) (c : X ⟶ B.left) (ha : e₁.hom ≫ a.left = c)
+    (hb : e₂.hom ≫ b.left = c) : a = 0 ↔ b = 0 := by
+  have key {A : Over S} (f : A ⟶ B) (e : X ≅ A.left) :
+      f = 0 ↔ e.hom ≫ f.left = e.hom ≫ A.hom ≫ ζ[B].left := by
+    rw [cancel_epi]
+    constructor
+    · rintro rfl; simp [Hom.zero_def]
+    · intro h; ext; simp [Hom.zero_def, h]
+  have w : e₁.hom ≫ A₁.hom = e₂.hom ≫ A₂.hom := by
+    rw [← Over.w a, ← Over.w b, ← assoc, ha, ← assoc, hb]
+  rw [key a e₁, key b e₂, ha, hb, ← assoc, ← assoc, w]
+
+/-- The underlying morphism of the map to the terminal object of Over S, as a rewrite rule. -/
+lemma toUnit_left_eq {S : Scheme} (T : Over S) : (toUnit T).left = T.hom := rfl
+
+/-- The underlying morphism of `specOver.map`, as a rewrite rule. -/
+lemma specOver_map_left {R C D : Type} [CommRing R] [CommRing C] [CommRing D] [Algebra R C]
+    [Algebra R D] (f : C →ₐ[R] D) : (specOver.map f).left = Spec.map (ofHom (f : C →+* D)) := rfl
+
+/-- Spec of the identity algebra map is the identity, as a rewrite rule. -/
+lemma spec_algebraMap_self_comp {R : Type} [CommRing R] {Y : Scheme} (g : Spec (of R) ⟶ Y) :
+    Spec.map (ofHom (algebraMap R R)) ≫ g = g := by
+  rw [Algebra.algebraMap_self, ofHom_id, Spec.map_id, Category.id_comp]
+
 /-- Let x be an object over a local ring R, and ρ: O_E → R → k kill β − b. The tangent vectors
 at 0 of A_x over k contain a line on which O_E acts through ρ, and β̄ − b maps all tangent
 vectors into it. -/
@@ -49,9 +76,29 @@ lemma exists_lie_line {R} [CommRing R] [IsLocalRing R] [Algebra R k] (x : ThetaO
   let p := x.isGroupBaseChange.pointEquiv (T := specOver R k[ε])
   have T {v} : IsInfinitesimal (ofHom (fstHom k k k).1) (p v) ↔ r ≫ v = 0 := by
     extract_as infinitesimal_iff
-      exact .trans
-        (x.isGroupBaseChange.pointEquiv.map_eq_zero_iff : _ ↔ IsInfinitesimal _ v)
-        (eq_zero_iff_factors_zero_section.trans (.symm eq_zero_iff_factors_zero_section))
+      have ef : ((fstHom R k k : k[ε] →ₐ[R] k) : k[ε] →+* k) = (fstHom k k k).toRingHom :=
+        RingHom.ext fun _ ↦ rfl
+      rw [IsInfinitesimal]
+      refine (zero_iff_of_left_eq (X := Spec (of k)) _ (x.isGroupBaseChange.pointEquiv
+        ((Over.homMk (U := Over.mk (Spec.map (ofHom (fstHom k k k).toRingHom) ≫
+          (specOver R k[ε]).hom)) (V := specOver R k[ε]) (Spec.map (ofHom (fstHom k k k).toRingHom))
+          rfl) ≫ v))
+        (Iso.refl _) (Iso.refl _) (@CategoryStruct.comp Scheme _ (Spec (of k)) (Spec (of k[ε])) _
+          (Spec.map (ofHom (fstHom k k k).toRingHom)) (v.left ≫ x.toFamily.left)) ?h1 ?h2).trans
+        ((LinearEquiv.map_eq_zero_iff _).trans (zero_iff_of_left_eq (X := Spec (of k)) _ (r ≫ v) (Iso.refl _) (Iso.refl _)
+          (@CategoryStruct.comp Scheme _ (Spec (of k)) (Spec (of k[ε])) _
+            (Spec.map (ofHom (fstHom k k k).toRingHom)) v.left) ?h3 ?h4))
+      case h1 =>
+        simp only [Iso.refl_hom, Category.id_comp, Over.comp_left, Over.homMk_left, p,
+          IsGroupBaseChange.pointEquiv_apply, Over.map_map_left]
+      case h2 =>
+        simp only [Iso.refl_hom, Category.id_comp, Over.comp_left, Over.homMk_left,
+          IsGroupBaseChange.pointEquiv_apply, Over.map_map_left, Category.assoc]
+      case h3 =>
+        simp only [Iso.refl_hom, Category.id_comp, Over.comp_left, Over.homMk_left]
+      case h4 =>
+        simp only [Iso.refl_hom, Category.id_comp, Over.comp_left, r, specOver.map, Over.homMk_left]
+        rw [ef]
   obtain ⟨i, M⟩ : LandsIn (Hom.left 0) V ∧ ∀ ⦃y : Over.mk (Spec.map (ofHom (algebraMap R k[ε])) ≫ x) ⟶ X.A⦄,
       IsInfinitesimal (ofHom (fstHom k k k).toRingHom) y →
         (∀ (a : 𝓞 E), tangentCoords z (a • y) =
@@ -158,7 +205,9 @@ lemma exists_ker_parameter {b : ℤ} (hb : x.baseHom (D.β - b) = 0) (co : IsCop
                     extract_as k8b_left
                       intro s
                       clear * - hx
-                      simpa using hx s
+                      have h := congrArg Over.Hom.left (hx s)
+                      rw [Over.comp_left, Over.comp_left, toUnit_left_eq, specOver_map_left] at h
+                      exact @Eq.trans (Spec (of V) ⟶ _) _ _ _ h (spec_algebraMap_self_comp _)
                   clear hx hk
                   extract_as k9_inj
                     have hi : x.Injective := fun s t h ↦ κ.2 (Subtype.ext (e.injective (by simp [← Y, h])))

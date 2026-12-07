@@ -9,3 +9,7 @@ CutsOutLocus.IsNoetherNormalization.pullback_injective Split.CutsOutLocus.IsNoet
 # the inductive type Envelope.SolutionName has no implementation: these two proofs use a WType in its place
 Envelope.exists_functorial_test Split.Envelope.exists_functorial_test
 exists_padicTest_cover Split.exists_padicTest_cover
+exists_ker_parameter Split.exists_ker_parameter
+ellAdicCohom.congruence_relation ellAdicCohom.Split.congruence_relation
+linearIndepOn_hodgeTateMap_pointClass Split.linearIndepOn_hodgeTateMap_pointClass
+ellAdicCohom.isCrystalline_and_linearFrob_rel Split.ellAdicCohom.isCrystalline_and_linearFrob_rel

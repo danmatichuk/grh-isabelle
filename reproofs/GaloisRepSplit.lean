@@ -20,12 +20,85 @@ attribute [local instance] FractionRing.liftAlgebra FormallyEtale.of_isSeparable
 
 namespace Split
 
+section Generic
+/-! Statements about subfunctors of a product and charts, over arbitrary functors: checking them
+compares only variables, and the proofs below rewrite with them instead of relying on
+definitional unfolding of the concrete functors. -/
+
+variable {k : Type} [Field k] {X₁ X₂ : CommAlg k ⥤ Type 1} {Γ : Subfunctor (X₁ ⊗ X₂)}
+  {O : Subfunctor Γ.toFunctor} {A K : CommAlg k}
+
+lemma gen_fst_app (y : O.toFunctor.obj A) :
+    (O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.fst X₁ X₂).app A y =
+      ((y : Γ.toFunctor.obj A) : (X₁ ⊗ X₂).obj A).1 := rfl
+
+lemma gen_snd_app (y : O.toFunctor.obj A) :
+    (O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.snd X₁ X₂).app A y =
+      ((y : Γ.toFunctor.obj A) : (X₁ ⊗ X₂).obj A).2 := rfl
+
+lemma gen_map_fst (x : Γ.toFunctor.obj A) (φ : A ⟶ K) :
+    ((Γ.toFunctor.map φ x : Γ.toFunctor.obj K) : (X₁ ⊗ X₂).obj K).1 =
+      X₁.map φ ((x : (X₁ ⊗ X₂).obj A).1) := rfl
+
+lemma gen_map_snd (x : Γ.toFunctor.obj A) (φ : A ⟶ K) :
+    ((Γ.toFunctor.map φ x : Γ.toFunctor.obj K) : (X₁ ⊗ X₂).obj K).2 =
+      X₂.map φ ((x : (X₁ ⊗ X₂).obj A).2) := rfl
+
+lemma gen_map_coe (y : O.toFunctor.obj A) (φ : A ⟶ K) :
+    ((O.toFunctor.map φ y : O.toFunctor.obj K) : Γ.toFunctor.obj K) =
+      Γ.toFunctor.map φ (y : Γ.toFunctor.obj A) := rfl
+
+lemma gen_constMap_app {W : CommAlg k ⥤ Type 1} (Q : X₂.obj (of k k)) (w : W.obj A) :
+    (constMap Q : W ⟶ X₂).app A w = X₂.map structureMap Q := rfl
+
+lemma gen_comap_locus {d : ℕ} {X Y : CommAlg k ⥤ Type 1} (a : EtaleChart d X) (u : Y ⟶ X) [Mono u]
+    (y : Y.obj a.R) (h : u.app a.R y = a.point) :
+    (a.comap u y h).locus = Subfunctor.range (pointMap y) := rfl
+
+lemma gen_pointMap_app {X : CommAlg k ⥤ Type 1} (p : X.obj A) (f : A ⟶ K) :
+    (pointMap p).app K ⟨f⟩ = X.map f p := rfl
+
+lemma gen_pointMap_app' {F : CommAlg k ⥤ Type 1} (p : F.obj A) (ζ : (reprBy A).obj K) :
+    (pointMap p).app K ζ = F.map (X := A) (Y := K) ζ.down p := rfl
+
+lemma gen_nat_apply {F G : CommAlg k ⥤ Type 1} (η : F ⟶ G) (φ : A ⟶ K) (x : F.obj A) :
+    η.app K (F.map φ x) = G.map φ (η.app A x) := NatTrans.naturality_apply η φ x
+
+lemma gen_fst_app' (x : Γ.toFunctor.obj A) :
+    (Γ.ι ≫ SemiCartesianMonoidalCategory.fst X₁ X₂).app A x = (x : (X₁ ⊗ X₂).obj A).1 := rfl
+
+lemma gen_map_structureMap_self {X : CommAlg k ⥤ Type 1} (z : X.obj (of k k)) :
+    X.map structureMap z = z := by
+  rw [show (structureMap : of k k ⟶ of k k) = 𝟙 _ from CommAlgCat.hom_ext (Subsingleton.elim _ _),
+    X.map_id]; rfl
+
+lemma gen_mem_fieldLocus {X : CommAlg k ⥤ Type 1} {P : ∀ K, X.obj K → Prop} {x : X.obj A} :
+    x ∈ (fieldLocus P).obj A ↔ ∀ K (φ : A ⟶ K), IsField K.1 → P K (X.map φ x) := Iff.rfl
+
+lemma gen_mem_inf_right {S T : Subfunctor Γ.toFunctor} (y : (S ⊓ T).toFunctor.obj A) :
+    (y : Γ.toFunctor.obj A) ∈ T.obj A := y.2.2
+
+lemma gen_mem_inf_left {S T : Subfunctor Γ.toFunctor} (y : (S ⊓ T).toFunctor.obj A) :
+    (y : Γ.toFunctor.obj A) ∈ S.obj A := y.2.1
+
+end Generic
+
 /-- The chart `a` with its étale coordinates replaced by `v`, possibly of another number d'
 (the chart U of the proof). -/
 def chartWithCoordinate {k : Type} [CommRing k] {d d' : ℕ} {X : CommAlg k ⥤ Type 1}
     (a : EtaleChart d X) (v : Fin d' → a.R) (h : (MvPolynomial.aeval (R := k) v).1.Etale) :
     EtaleChart d' X :=
   { a with coordinate := v, etale := h }
+
+/-- The chart U of the proof: the chart a localised at γ·Λ₀(w₀) and then at δ, with the étale
+coordinates (Λ_{i+1}(w))_i. -/
+noncomputable def chartU {k : Type} [Field k] {X : CommAlg k ⥤ Type 1} {d n : ℕ} {ι : Type}
+    (a : EtaleChart d X) (γ : a.R) (w₀ : ι → a.R) (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
+    (w : ι → (a.away (γ * evalForms Λ w₀ 0)).R) (δ : (a.away (γ * evalForms Λ w₀ 0)).R)
+    (h : (MvPolynomial.aeval (R := k) (fun i ↦ (toAway δ).hom' ((evalForms Λ w ∘ succ) i))).1.Etale) :
+    EtaleChart n X :=
+  chartWithCoordinate ((a.away (γ * evalForms Λ w₀ 0)).away δ)
+    (fun i ↦ (toAway δ).hom' ((evalForms Λ w ∘ succ) i)) h
 
 /-- The subfunctor Γ of the proof: pairs (x, [Λ(v)]) for unimodular coordinates v of x. -/
 noncomputable abbrev graphSub {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat} [Algebra R.1 k]
@@ -44,6 +117,111 @@ noncomputable abbrev offGraph {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p 
     (U : EtaleChart d (algPointsOf k R Y)) : Subfunctor (graphSub (p := p) L Λ).toFunctor :=
   (offPoints t).preimage ((graphSub L Λ).ι ≫ fst ..) ⊓ fieldLocus fun K x ↦ constMap Q K x = x.1.2 →
     x.1.1 ∈ U.locus K
+
+/-- The map j : O → Y_k of the proof (O ⊆ Γ, then the first projection). -/
+noncomputable def offGraphMap {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) :
+    (offGraph (p := p) L Λ t Q U).toFunctor ⟶ algPointsOf k R Y :=
+  (offGraph L Λ t Q U).ι ≫ (graphSub L Λ).ι ≫ fst ..
+
+/-- The projection π : Γ → Y_k of the proof is a monomorphism. -/
+instance graphSub_mono {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1) :
+    Mono ((graphSub (p := p) L Λ).ι ≫ fst (algPointsOf k R Y) (projSpace k d)) :=
+  mono_of_app_injective (by
+    rintro _ ⟨⟨⟩, _, _, a, ⟨⟩⟩ ⟨⟨⟩, _, _, a', ⟨⟩⟩ ⟨⟩
+    congrm ⟨(_, $(mk_eq_mk_iff_exists_unit.2 ((a.exists_unit_smul_eq a').imp fun _ ↦
+      (· ▸ (evalForms_smul _).symm)))), _⟩)
+
+instance offGraphMap_mono {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) : Mono (offGraphMap (p := p) L Λ t Q U) := by
+  unfold offGraphMap; infer_instance
+
+/-- j is the first coordinate. -/
+lemma offGraphMap_app {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) {A : CommAlg k} (y : (offGraph (p := p) L Λ t Q U).toFunctor.obj A) :
+    (offGraphMap L Λ t Q U).app A y =
+      (((y : (graphSub (p := p) L Λ).toFunctor.obj A)) : (algPointsOf k R Y ⊗ projSpace k d).obj A).1 :=
+  gen_fst_app y
+
+/-- The point (U.point, [Λ(v)]) of O over the ring of U. -/
+noncomputable def chartPoint {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) (v : ι → U.R) (hv : IsUnimodCoords L U.point v)
+    (h1 : IsUnit (evalForms Λ v 0)) (hoff : U.point ∈ (offPoints (t : Set _)).obj U.R) :
+    (offGraph (p := p) L Λ t Q U).toFunctor.obj U.R :=
+  ⟨⟨(U.point, projSpace.mk (evalForms Λ v) (span_eq_top_of_isUnit 0 h1)), v, _, hv, rfl⟩, hoff,
+    fun _ _ _ _ ↦ ⟨_, rfl⟩⟩
+
+/-- The map j sends the point of C to the point of U. -/
+lemma offGraphMap_chartPoint {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) (v : ι → U.R) (hv : IsUnimodCoords L U.point v)
+    (h1 : IsUnit (evalForms Λ v 0)) (hoff : U.point ∈ (offPoints (t : Set _)).obj U.R) :
+    (offGraphMap (p := p) L Λ t Q U).app U.R (chartPoint L Λ t Q U v hv h1 hoff) = U.point := rfl
+
+/-- The chart C of the proof: the chart U pulled back along j, at the point (U.point, [Λ(v)]). -/
+noncomputable def chartC {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) (v : ι → U.R) (hv : IsUnimodCoords L U.point v)
+    (h1 : IsUnit (evalForms Λ v 0)) (hoff : U.point ∈ (offPoints (t : Set _)).obj U.R) :
+    EtaleChart d (offGraph (p := p) L Λ t Q U).toFunctor :=
+  U.comap (offGraphMap L Λ t Q U) (chartPoint L Λ t Q U v hv h1 hoff)
+    (offGraphMap_chartPoint L Λ t Q U v hv h1 hoff)
+
+/-- The points of O over Q lie in the image of the point of C (P in the proof), the hypothesis
+stated as the coincidence of j' = (O ⊆ Γ, second projection) with the constant map Q. -/
+lemma chartC_mem_range {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) (v : ι → U.R) (hv : IsUnimodCoords L U.point v)
+    (h1 : IsUnit (evalForms Λ v 0)) (hoff : U.point ∈ (offPoints (t : Set _)).obj U.R)
+    ⦃A : CommAlg k⦄ ⦃y : (offGraph (p := p) L Λ t Q U).toFunctor.obj A⦄
+    (b : ((offGraph (p := p) L Λ t Q U).ι ≫ (graphSub L Λ).ι ≫
+        SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k d)).app A y =
+      (constMap Q).app A y) :
+    y ∈ (Subfunctor.range (pointMap (chartPoint L Λ t Q U v hv h1 hoff))).obj A := by
+  rw [U.locus_comap (offGraphMap L Λ t Q U) (offGraphMap_chartPoint L Λ t Q U v hv h1 hoff),
+    Subfunctor.preimage_obj, Set.mem_preimage]
+  apply U.isOpenSub.fieldLocus_le
+  intro K φ hK
+  rw [← NatTrans.naturality_apply, offGraphMap, gen_fst_app, gen_map_coe]
+  have hy := gen_mem_inf_right y
+  rw [gen_mem_fieldLocus] at hy
+  refine hy K φ hK ?_
+  rw [gen_constMap_app, gen_map_snd, ← gen_snd_app, b, gen_constMap_app, map_map_structureMap]
+
+/-- The points of O over Q lie in the locus of C (P in the proof). -/
+lemma chartC_mem {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k] {R : CommRingCat}
+    [Algebra R.1 k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+    (t : Finset ((algPointsOf k R Y).obj (of k k))) (Q : (projSpace k d).obj (of k k))
+    (U : EtaleChart d (algPointsOf k R Y)) (v : ι → U.R) (hv : IsUnimodCoords L U.point v)
+    (h1 : IsUnit (evalForms Λ v 0)) (hoff : U.point ∈ (offPoints (t : Set _)).obj U.R)
+    ⦃A : CommAlg k⦄ ⦃y : (offGraph (p := p) L Λ t Q U).toFunctor.obj A⦄
+    (b : ((offGraph (p := p) L Λ t Q U).ι ≫ (graphSub L Λ).ι ≫
+        SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k d)).app A y =
+      (constMap Q).app A y) :
+    y ∈ (chartC L Λ t Q U v hv h1 hoff).locus.obj A := by
+  rw [chartC, gen_comap_locus]
+  exact chartC_mem_range L Λ t Q U v hv h1 hoff b
 
 /-- Let k be an algebraically closed field mapping to Q̄_p, and Y projective over R with Y_k
 having an atlas of dimension d. Then the images under λ_d of the distinct classes cl(z), z
@@ -96,7 +274,7 @@ lemma linearIndepOn_hodgeTateMap_pointClass {p k} [Field k] [EmbeddedInQpBar p k
         have ⟨δ, hδ, et⟩ := @exists_etale_of_isEtaleAt _ _ _ _ y.1.toAlgebra
           (.of_restrict_scalars_finitePresentation k ..) ⊥ _ (by
           delta IsEtaleAt Localization.AtPrime; rw [primeCompl_bot]; exact .comp _ (FractionRing S) _)
-        let U := chartWithCoordinate (c.away δ) (fun i ↦ (toAway δ).hom' ((evalForms Λ w ∘ succ) i))
+        let U := chartU a γ w₀ Λ w δ
           (by extract_as U_etale
                 exact congr($(comp_aeval (evalForms Λ w ∘ succ) (toAway δ).1).1.Etale).mp
                   (etale_algebraMap.2 et))
@@ -127,21 +305,29 @@ lemma linearIndepOn_hodgeTateMap_pointClass {p k} [Field k] [EmbeddedInQpBar p k
                     let Q := projSpace.affinePoint (A := of k k) 0 q
                     let Γ : Subfunctor (_ ⊗ projSpace k d) := graphSub L Λ
                     let π := Γ.ι ≫ fst ..
-                    have : Mono π := mono_of_app_injective (by
-                      extract_as mono
-                        rintro _ ⟨⟨⟩, _, _, a, ⟨⟩⟩ ⟨⟨⟩, _, _, a', ⟨⟩⟩ ⟨⟩
-                        congrm ⟨(_, $(mk_eq_mk_iff_exists_unit.2 ((a.exists_unit_smul_eq a').imp fun _ ↦
-                          (· ▸ (evalForms_smul _).symm)))), _⟩)
+                    have : Mono π := graphSub_mono L Λ
                     let O := offGraph L Λ t Q U
-                    let j := O.ι ≫ π
+                    let j := offGraphMap L Λ t Q U
                     have hj {A} := injective_of_mono (j A)
-                    let C := U.comap j ⟨⟨(_, _), _, span_eq_top_of_isUnit 0 (by simp [*]), hw.comp _, rfl⟩,
-                      (offPoints _).2 _ (oU ht), fun _ _ _ _ ↦ ⟨_, rfl⟩⟩ rfl
+                    have h1u : IsUnit (evalForms Λ (⇑(ConcreteCategory.hom (toAway δ)) ∘ w) 0) := by
+                      extract_as h1_unit
+                        rw [congrFun (evalForms_map Λ _ w) 0, Function.comp_apply, w₁, map_one]
+                        exact isUnit_one
+                    have hoffu := ((offPoints (t : Set _)).2 (toAway δ) (oU ht) :)
+                    let C := chartC L Λ t Q U _ (hw.comp (toAway δ)) h1u hoffu
+                    have P : ∀ ⦃A : CommAlg k⦄ ⦃y : O.toFunctor.obj A⦄,
+                        (O.ι ≫ Γ.ι ≫ snd (algPointsOf k R Y) (projSpace k d)).app A y =
+                          (constMap Q).app A y → y ∈ C.locus.obj A :=
+                      chartC_mem L Λ t Q U _ _ _ _
+                    have P' : ∀ ⦃A : CommAlg k⦄ ⦃y : O.toFunctor.obj A⦄,
+                        (O.ι ≫ Γ.ι ≫ snd (algPointsOf k R Y) (projSpace k d)).app A y =
+                          (constMap Q).app A y →
+                        y ∈ (Subfunctor.range (pointMap (chartPoint L Λ t Q U _ (hw.comp (toAway δ))
+                          h1u hoffu))).obj A :=
+                      chartC_mem_range L Λ t Q U _ _ _ _
                     extract_as after_C
-                      have P {A y} b : y ∈ C.locus A := (U.locus_comap j rfl).ge _
-                        (U.isOpenSub.fieldLocus_le _ (y.2.2 · · · (map_map_structureMap _ Q ▸ (congrArg _ b).symm)))
                       extract_as covered
-                        obtain ⟨hV, s, hs⟩ := IsChartCovered.comap _ (h := ⟨fun K hK ↦ let := hK.toField
+                        obtain ⟨hV, s, hs⟩ := IsChartCovered.comap O.ι (h := ⟨fun K hK ↦ let := hK.toField
                           by extract_as' cover_field
                                rintro ⟨⟨x⟩, _, H, ⟨a⟩⟩
                                obtain ⟨c, κ, w, ⟨⟩, a'⟩ := exists_chart_coords L x hK
@@ -149,24 +335,35 @@ lemma linearIndepOn_hodgeTateMap_pointClass {p k} [Field k] [EmbeddedInQpBar p k
                                exact ⟨(c.away _).comap π ⟨(_, _), _, span_eq_top_of_isUnit j
                                  (by simpa using (c.mem_locus_away ..).1 (point_mem_locus _)), a'.comp _, rfl⟩ rfl,
                                  (locus_comap _ π rfl).ge _ ((c.mem_locus_away ..).2 (by simpa [u.smul_def] using e))⟩⟩)
-                          (O.range_ι.substr (.inf (isOpenSub_offPoints.preimage _) (isOpenSub_fieldLocus fun _ _ ↦
+                          (by extract_as' O_open
+                            exact O.range_ι.substr (.inf (isOpenSub_offPoints.preimage _) (isOpenSub_fieldLocus fun _ _ ↦
                           (IsSepFunctor.exists_ideal ..).elim fun _ h ↦
                           (U.isOpenSub ..).imp' _ fun _ g _ φ f ↦ let := f.toField
                           by extract_as' open_field (erw [← map_map_structureMap φ Q, h, g,
                             ← isAtom_top.ne_bot_iff_eq le_top, Ne, map_eq_bot_iff_le_ker, sup_le_iff, not_and])))),
                           exists_isCoincidenceSet (constMap Q) (O.ι ≫ Γ.ι ≫ snd ..) (fun y b ↦ by
                           extract_as coincide
-                           obtain ⟨⟨ψ : U.R ⟶ _⟩, ⟨⟩⟩ := P b
-                           erw [← Functor.map_comp_apply, (U.lift_unique (π :=
+                           obtain ⟨⟨(ψ : U.R ⟶ _)⟩, ⟨⟩⟩ := P' b
+                           rw [gen_snd_app, gen_constMap_app, gen_pointMap_app, gen_map_coe,
+                             gen_map_snd] at b
+                           rw [gen_pointMap_app, ← Functor.map_comp_apply, (U.lift_unique (π :=
                              SqZeroExt.fst) fst_surjective_and_kerIdeal_sq ?_ fun j ↦ ?_ : _ ≫ _ = ψ)] <;> try rfl
                            have := mk_eq_mk_iff_cross_mul (v := ψ ∘ _).1 b j.succ 0
-                           simp [w₁] at this ⊢; erw [this]; rfl) ![C] fun _ _ _ ↦ (⟨0, P ·⟩)
+                           have e2 i : evalForms Λ (⇑(algebraMap (Localization.Away β) (Localization.Away δ)) ∘ w) i =
+                               algebraMap (Localization.Away β) (Localization.Away δ) (evalForms Λ w i) := by
+                             first | exact MvPolynomial.aeval_algebraMap_apply w _ | simp [MvPolynomial.aeval_algebraMap_apply]
+                           simp [w₁] at this ⊢
+                           erw [e2, e2] at this
+                           simp only [w₁, map_one, mul_one] at this
+                           erw [map_one, mul_one] at this
+                           erw [this]; rfl) ![C] fun _ _ _ ↦ (⟨0, P ·⟩)
                         extract_as covered_E
                           have E {X} [HasAtlas d X] x := @(exists_diagonal_pointClass (X := X).choose_spec x).2.2 _
-                            ⟨fun A a b ↦ (hX.exists_ideal A (j.app A a) (j.app A b)).imp fun _ h B φ ↦
-                              hj.eq_iff.symm.trans (by erw [j.naturality_apply, j.naturality_apply]; exact h B φ)⟩ hV
-                          have J x t a := E x j t ⟨fun _ e ↦ hj (by erw [j.naturality_apply, e, map_map_structureMap]; rfl),
-                            a⟩
+                            (by extract_as' O_sep
+                                exact ⟨fun A a b ↦ (hX.exists_ideal A (j.app A a) (j.app A b)).imp fun _ h B φ ↦
+                                  hj.eq_iff.symm.trans (by rw [gen_nat_apply, gen_nat_apply]; exact h B φ)⟩) hV
+                          have J x t a := E x j t (by extract_as' J_coinc
+                            exact ⟨fun _ e ↦ hj (by rw [gen_nat_apply, e, gen_constMap_app, map_map_structureMap]), a⟩)
                           extract_as final
                             exact (IsChartCovered.pairRestrictBijective.exists_hodgeTateMap_eq ..).elim fun η l ↦
                               hodgeTateMap_pointClass_ne_zero Q (l ▸ by simp [Γ, π, (h.pullback_injective
@@ -179,15 +376,26 @@ lemma linearIndepOn_hodgeTateMap_pointClass {p k} [Field k] [EmbeddedInQpBar p k
                                 using! r)))) :)⟩) (hV.pairRestrictBijective.injective_restrictToPairs (by
                               extract_as' restrict_zero
                                 simp_rw [restrictToPairs_map, ← l, ← hodgeTateMap_map, E _ _ _ hs, map_zero, map_sum]
-                                exact sum_eq_zero fun y h ↦ (P (hs.2.1 _ h)).elim fun ζ a ↦ by
+                                exact sum_eq_zero fun y h ↦ (P' (hs.2.1 _ h)).elim fun ζ a ↦ by
                                   extract_as' restrict_term
-                                    rw [← sum_singleton (pointClass d), ← J (j.app _ y) {y} ⟨fun _ h ↦ by
-                                      cases mem_singleton.1 h; simp [constMap]; rfl, fun K _ x e ↦
-                                      ⟨y, mem_singleton_self y, hj (e.trans (j.naturality_apply _ y).symm)⟩⟩,
+                                    rw [← sum_singleton (pointClass d), ← J (j.app _ y) {y} (by extract_as' single_coinc
+                                      exact ⟨fun _ h ↦ by
+                                      cases mem_singleton.1 h; rw [gen_constMap_app, gen_map_structureMap_self], fun K _ x e ↦
+                                      ⟨y, mem_singleton_self y, hj (e.trans ((gen_constMap_app _ x).trans
+                                        (gen_nat_apply j _ y).symm))⟩⟩),
                                       not_ne_iff.1
-                                      (oU .rfl _ (_ ≫ ζ.1) (toIsField _) ⟨_, ·, by simp [← a]; rfl⟩)]
-                                    simpa [← hodgeTateMap_map, fun i : t ↦ (J _ ∅ ⟨nofun, fun K hK x e ↦ ((mem_offPoints_iff hK).1
-                                      x.2.1 ⟨_, i.2, e⟩).elim⟩).trans sum_empty] using congr(PairH.map (freeAb.map j) $H).symm)) :
+                                      (oU .rfl _ (_ ≫ ζ.1) (toIsField _) ⟨_, ·, by
+                                        have hjp : (j.app U.R) (chartPoint L Λ t Q U _ (hw.comp (toAway δ))
+                                            h1u hoffu) = U.point := offGraphMap_chartPoint L Λ t Q U _ _ h1u hoffu
+                                        rw [← a, gen_pointMap_app', gen_nat_apply, hjp,
+                                          gen_map_structureMap_self, Functor.map_comp_apply]; rfl⟩)]
+                                    have J0 (i : t) := (J i ∅ (by extract_as' empty_coinc
+                                      exact ⟨nofun, fun K hK x e ↦ by
+                                        have hx := gen_mem_inf_left x
+                                        rw [Subfunctor.preimage_obj, Set.mem_preimage, gen_fst_app'] at hx
+                                        rw [offGraphMap_app, gen_constMap_app] at e
+                                        exact ((mem_offPoints_iff hK).1 hx ⟨_, i.2, e⟩).elim⟩)).trans sum_empty
+                                    simpa [← hodgeTateMap_map, J0] using congr(PairH.map (freeAb.map j) $H).symm)) :
                                     η = 0)])
 
 end Split
