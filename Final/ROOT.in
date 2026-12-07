@@ -1,5 +1,6 @@
 (* Written to Final/ROOT by Final/mk_root.sh, with the last session of the chain (chain/ROOT) as
-   @CHAIN@ and its last theory as @LAST@ (in GRH_Lean.thy).
+   @CHAIN@. The last theory of the chain is what env/Lean_Env.thy imports (written by mk_root.sh
+   as well); Lean_Env is the one import of Lean_Numbers.
 
    The session of the final theorem: on the chain of the Lean modules with their proofs checked
    (no lean_skip_proofs, no lean_fast_forward, no lean_trust: each of these is an oracle, and the
@@ -18,5 +19,7 @@ session GRH_Lean in "." = @CHAIN@ +
     Gauss_Sums
     GRH_Base
     GRH_Statement
+  directories
+    "env"
   theories
     GRH_Lean

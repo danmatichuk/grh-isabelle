@@ -35,4 +35,10 @@ cones/*.tsv
 cones/*.txt
 # the final session's ROOT is written from Final/ROOT.in
 Final/ROOT
+# and so is the theory that names the end of the chain (Final/mk_root.sh)
+Final/env/
 survey/
+work/
+# the final build's output and backups
+Final/*.out
+Final/*.before_*

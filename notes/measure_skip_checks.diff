@@ -1,0 +1,219 @@
+diff --git a/Base/CIC_SChk.thy b/Base/CIC_SChk.thy
+index f041b14..c1d999c 100644
+--- a/Base/CIC_SChk.thy
++++ b/Base/CIC_SChk.thy
+@@ -689,6 +689,10 @@ definition stuck_app :: "senv \<Rightarrow> tm \<Rightarrow> bool" where
+     | VSort u \<Rightarrow> True
+     | _ \<Rightarrow> False)"
+ 
++text \<open>The check of an argument at a beta step, under a name of its own.\<close>
++definition s_bcheck :: "chk \<Rightarrow> tctx \<Rightarrow> tm \<Rightarrow> tm \<Rightarrow> resp option" where
++  "s_bcheck k \<Gamma> e A = s_check k \<Gamma> e A"
++
+ definition s_whnf :: "senv \<Rightarrow> chk \<Rightarrow> bool \<Rightarrow> tctx \<Rightarrow> tm \<Rightarrow> resp option" where
+   "s_whnf C k delta \<Gamma> e = (case tview e of
+       VApp f a \<Rightarrow> if stuck_app C e then
+@@ -702,7 +706,7 @@ definition s_whnf :: "senv \<Rightarrow> chk \<Rightarrow> bool \<Rightarrow> tc
+           PTm t \<Rightarrow> k (RWhnf delta \<Gamma> t)
+         | _ \<Rightarrow> bindT (k (RWhnf False \<Gamma> f)) (\<lambda>f'.
+         (case tview f' of
+-          VLam A b \<Rightarrow> Option.bind (s_check k \<Gamma> a A) (\<lambda>r.
++          VLam A b \<Rightarrow> Option.bind (s_bcheck k \<Gamma> a A) (\<lambda>r.
+             if r = PBool True then k (RWhnf delta \<Gamma> (bopen b a)) else Some (PTm (tApp f' a)))
+         | _ \<Rightarrow>
+             if f' \<noteq> f then k (RWhnf delta \<Gamma> (tApp f' a)) else
+@@ -876,6 +880,49 @@ definition s_lazy :: "senv \<Rightarrow> chk \<Rightarrow> tctx \<Rightarrow> tm
+                       else if i < j then k (RDefeq \<Gamma> a b')
+                       else k (RDefeq \<Gamma> a' b')))))))"
+ 
++text \<open>
++  Terms that are seen not to be proofs without inferring their types: a type (a sort, a function
++  type, a constant whose type ends in a sort, applied), and an application of a constant whose
++  type ends in a type of a sort that is not \<open>Prop\<close> whatever its level parameters are (a structure
++  such as a ring homomorphism or a functor, a number). For these, proof irrelevance is not tried:
++  it infers the type of the term, checking all of it, and a term that comes up in a comparison
++  has as a rule not been seen before (it is what unfolding and reduction gave). Of one lemma about
++  a chart of a scheme, 714,000 such attempts and 1,760,000 inferences were made in 90 seconds.
++  Nothing rests on this function being right: leaving out one way of saying yes is sound, and
++  if it were wrong for a term, two proofs would be compared as terms.
++\<close>
++fun lvl_pos :: "level \<Rightarrow> bool" where
++  "lvl_pos (level.Succ u) = True"
++| "lvl_pos (level.Max u v) = (lvl_pos u \<or> lvl_pos v)"
++| "lvl_pos (level.IMax u v) = lvl_pos v"
++| "lvl_pos _ = False"
++
++text \<open>Where a type of functions ends (a variable in place of each argument).\<close>
++fun t_codom :: "nat \<Rightarrow> tm \<Rightarrow> tm" where
++  "t_codom 0 T = T"
++| "t_codom (Suc n) T = (case tview T of VPi A B \<Rightarrow> t_codom n (bopen B (tFVar 0)) | _ \<Rightarrow> T)"
++
++text \<open>Where the type of the constant at the head of a term ends.\<close>
++definition s_head_codom :: "senv \<Rightarrow> tm \<Rightarrow> tm option" where
++  "s_head_codom C e = (case tspine e of (h, as) \<Rightarrow>
++     (case tview h of
++       VConst c us \<Rightarrow> (case s_const C c of
++           Some (ps, \<tau>) \<Rightarrow> if length us = length ps then Some (t_codom 64 (tInstL ps us \<tau>)) else None
++         | None \<Rightarrow> None)
++     | _ \<Rightarrow> None))"
++
++definition s_noproof :: "senv \<Rightarrow> tm \<Rightarrow> bool" where
++  "s_noproof C a = (case tview a of
++      VSort u \<Rightarrow> True
++    | VPi A B \<Rightarrow> True
++    | _ \<Rightarrow> (case s_head_codom C a of
++          Some R \<Rightarrow> (case tview R of
++              VSort l \<Rightarrow> True
++            | _ \<Rightarrow> (case s_head_codom C R of
++                  Some S \<Rightarrow> (case tview S of VSort l \<Rightarrow> lvl_pos l | _ \<Rightarrow> False)
++                | None \<Rightarrow> False))
++        | None \<Rightarrow> False))"
++
+ text \<open>
+   Proof irrelevance comes first: once two terms are known to be proofs of the same proposition,
+   the terms themselves are not looked at.
+@@ -883,7 +930,7 @@ text \<open>
+ definition s_defeq :: "senv \<Rightarrow> chk \<Rightarrow> tctx \<Rightarrow> tm \<Rightarrow> tm \<Rightarrow> resp option" where
+   "s_defeq C k \<Gamma> a b =
+      (if a = b then yes else
+-      orB (s_irrel k \<Gamma> a b) (\<lambda>_.
++      orB (if s_noproof C a then no else s_irrel k \<Gamma> a b) (\<lambda>_.
+         bindT (k (RWhnf False \<Gamma> a)) (\<lambda>a1. bindT (k (RWhnf False \<Gamma> b)) (\<lambda>b1.
+           s_lazy C k \<Gamma> a1 b1))))"
+ 
+@@ -962,6 +1009,9 @@ definition s_step :: "senv \<Rightarrow> chk \<Rightarrow> req \<Rightarrow> res
+ 
+ subsection \<open>Every part is monotone in the recursive calls\<close>
+ 
++lemma s_bcheck_mono [partial_function_mono]: "mono_option (\<lambda>k. s_bcheck k \<Gamma> e A)"
++  unfolding s_bcheck_def s_check_def by (tactic \<open>Partial_Function.mono_tac \<^context> 1\<close>)
++
+ lemma s_check_mono [partial_function_mono]: "mono_option (\<lambda>k. s_check k \<Gamma> e A)"
+   unfolding s_check_def by (tactic \<open>Partial_Function.mono_tac \<^context> 1\<close>)
+ 
+diff --git a/Base/CIC_SChk_Sound.thy b/Base/CIC_SChk_Sound.thy
+index 6328b51..4428542 100644
+--- a/Base/CIC_SChk_Sound.thy
++++ b/Base/CIC_SChk_Sound.thy
+@@ -1205,7 +1205,7 @@ qed
+ lemma whnf_app:
+   assumes f': "k (RWhnf False \<Gamma> f) = Some (PTm f')"
+     and r: "(case tview f' of
+-          VLam A b \<Rightarrow> Option.bind (s_check k \<Gamma> a A) (\<lambda>r.
++          VLam A b \<Rightarrow> Option.bind (s_bcheck k \<Gamma> a A) (\<lambda>r.
+             if r = PBool True then k (RWhnf d \<Gamma> (bopen b a)) else Some (PTm (tApp f' a)))
+         | _ \<Rightarrow>
+             if f' \<noteq> f then k (RWhnf d \<Gamma> (tApp f' a)) else
+@@ -1222,13 +1222,13 @@ lemma whnf_app:
+ proof (cases "\<exists>A b. tview f' = VLam A b")
+   case True
+   then obtain A b where lam: "tview f' = VLam A b" by blast
+-  with r have "(s_check k \<Gamma> a A = yes \<and> k (RWhnf d \<Gamma> (bopen b a)) = Some (PTm e')) \<or>
++  with r have "(s_bcheck k \<Gamma> a A = yes \<and> k (RWhnf d \<Gamma> (bopen b a)) = Some (PTm e')) \<or>
+       e' = tApp f' a"
+     by (auto split: Option.bind_splits if_splits)
+   then show ?thesis
+   proof
+-    assume *: "s_check k \<Gamma> a A = yes \<and> k (RWhnf d \<Gamma> (bopen b a)) = Some (PTm e')"
+-    from s_check_sound[OF conjunct1[OF *] c]
++    assume *: "s_bcheck k \<Gamma> a A = yes \<and> k (RWhnf d \<Gamma> (bopen b a)) = Some (PTm e')"
++    from s_check_sound[OF conjunct1[OF *, unfolded s_bcheck_def] c]
+     have "aapp (sem M \<sigma> \<rho> f') (sem M \<sigma> \<rho> a) = sem M \<sigma> \<rho> (bopen b a)"
+       using tview_eqs(5)[OF lam] by simp
+     with K_whnf[OF f' c] K_whnf[OF conjunct2[OF *] c] e show ?thesis by simp
+@@ -1281,7 +1281,7 @@ proof (cases "tview e")
+     | (rule) t where "s_rule_app C k \<Gamma> e = Some (PTm t)" "k (RWhnf d \<Gamma> t) = Some (PTm e')"
+     | (other) f' where "k (RWhnf False \<Gamma> f) = Some (PTm f')"
+       "(case tview f' of
+-          VLam A b \<Rightarrow> Option.bind (s_check k \<Gamma> a A) (\<lambda>r.
++          VLam A b \<Rightarrow> Option.bind (s_bcheck k \<Gamma> a A) (\<lambda>r.
+             if r = PBool True then k (RWhnf d \<Gamma> (bopen b a)) else Some (PTm (tApp f' a)))
+         | _ \<Rightarrow>
+             if f' \<noteq> f then k (RWhnf d \<Gamma> (tApp f' a)) else
+@@ -1661,7 +1661,7 @@ proof (cases "a = b")
+       (irrel) "s_irrel k \<Gamma> a b = yes"
+     | (lazy) a1 b1 where "k (RWhnf False \<Gamma> a) = Some (PTm a1)"
+         "k (RWhnf False \<Gamma> b) = Some (PTm b1)" "s_lazy C k \<Gamma> a1 b1 = yes"
+-    unfolding s_defeq_def by (auto dest!: orB_yes elim!: bindT_E)
++    unfolding s_defeq_def by (auto dest!: orB_yes elim!: bindT_E split: if_splits)
+   then show ?thesis
+   proof cases
+     case irrel
+diff --git a/Port/CIC_Ctx_Code.thy b/Port/CIC_Ctx_Code.thy
+index f8ee037..f5de74a 100644
+--- a/Port/CIC_Ctx_Code.thy
++++ b/Port/CIC_Ctx_Code.thy
+@@ -1469,8 +1469,32 @@ definition no_memo :: "req \<Rightarrow> bool" where
+         | _ \<Rightarrow> False)
+     | _ \<Rightarrow> False)"
+ 
++text \<open>A MEASUREMENT, unsound (\<open>Lean_Built.cmp_wrap\<close>, off unless LEAN_MEASURE_SKIP=1).\<close>
++definition cmp_wrap :: "integer \<Rightarrow> resp option \<Rightarrow> (unit \<Rightarrow> resp option) \<Rightarrow> resp option" where
++  "cmp_wrap i y f = f ()"
++
++definition skipping :: "unit \<Rightarrow> bool" where "skipping u = False"
++definition skipping_b :: "unit \<Rightarrow> bool" where "skipping_b u = False"
++
++code_printing
++  constant cmp_wrap \<rightharpoonup> (SML) "Lean'_Built.cmp'_wrap"
++| constant skipping \<rightharpoonup> (SML) "Lean'_Built.skipping"
++| constant skipping_b \<rightharpoonup> (SML) "Lean'_Built.skipping'_b"
++
++definition req_kind :: "req \<Rightarrow> integer" where
++  "req_kind r = (case r of RInfer _ _ \<Rightarrow> 0 | RDefeq _ _ _ \<Rightarrow> 1 | RWhnf _ _ _ \<Rightarrow> 2 | _ \<Rightarrow> 3)"
++
++lemma s_check_code [code]:
++  "s_check k \<Gamma> e A = (if skipping () then yes else
++     bindT (k (RInfer \<Gamma> e)) (\<lambda>A'. if A' = A then yes else k (RDefeq \<Gamma> A' A)))"
++  by (simp add: s_check_def skipping_def)
++
++lemma s_bcheck_code [code]:
++  "s_bcheck k \<Gamma> e A = (if skipping_b () then yes else s_check k \<Gamma> e A)"
++  by (simp add: s_bcheck_def skipping_b_def)
++
+ lemma schk_m2_code [code]:
+-  "schk_m2 T C r = (case restrict_shr (req_ctx r) (req_fvl r) of (\<Gamma>', _) \<Rightarrow>
++  "schk_m2 T C r = cmp_wrap (req_kind r) yes (\<lambda>_. case restrict_shr (req_ctx r) (req_fvl r) of (\<Gamma>', _) \<Rightarrow>
+      (let r' = req_with \<Gamma>' r; ok = restrict_again_ok (req_ctx r) (req_fvl r); k = req_with cnil r in
+       if no_memo r then (if ok then s_dispatch C (schk_m2 T C) r' else s_step C (schk_m2 T C) r') else
+       smemo2 T ctx_same (hash_tctx \<Gamma>') \<Gamma>' req_same (hash_req k) k (req_text k) resp_failed
+@@ -1480,7 +1504,7 @@ proof -
+      (let r' = req_with \<Gamma>' r; ok = restrict_again_ok (req_ctx r) (req_fvl r) in
+       if ok then s_dispatch C (schk C) r' else s_step C (schk C) r'))"
+     using schk_m_ctx_eq[of SMemo_Tab C r, unfolded schk_m_def smemo_def] by simp
+-  then show ?thesis by (simp add: schk_m2_def smemo2_def Let_def split: prod.splits)
++  then show ?thesis by (simp add: schk_m2_def smemo2_def cmp_wrap_def Let_def split: prod.splits)
+ qed
+ 
+ declare [[code drop: schk]]
+diff --git a/Port/CIC_Tm_Code.thy b/Port/CIC_Tm_Code.thy
+index b8e9184..5e01d4b 100644
+--- a/Port/CIC_Tm_Code.thy
++++ b/Port/CIC_Tm_Code.thy
+@@ -693,6 +693,26 @@ struct
+   val hook = Unsynchronized.ref (fn (_: string) => fn (_: int) => ());
+   (*how to empty the tables that outlast an evaluation (PMemo.memo_eq); the loader does at the
+     end of a module (clear), so that a saved heap has none of their entries*)
++  (*A MEASUREMENT, unsound (LEAN_MEASURE_SKIP=1): inside a comparison or a normalisation, a
++    comparison asked by an inference (an argument against the type of its binder) is answered yes
++    at once, and so are the checks of arguments (skipping)*)
++  (*1: all checks of arguments; 2: those at beta steps only (those of the rules stay)*)
++  val skip_mode = getenv "LEAN_MEASURE_SKIP";
++  val skip_on = skip_mode = "1" orelse skip_mode = "2";
++  val cur = Unsynchronized.ref (3: IntInf.int);
++  val depth = Unsynchronized.ref (0: int);
++  fun cmp_wrap (k: IntInf.int) (y: 'a) (f: unit -> 'a) : 'a =
++    if not skip_on then f ()
++    else
++      let val parent = ! cur; val d = ! depth in
++        if k = 1 andalso parent = 0 andalso d > 0 then y
++        else
++          (cur := k; (if k = 1 orelse k = 2 then depth := d + 1 else ());
++           let val r = Exn.result f ()
++           in cur := parent; depth := d; Exn.release r end)
++      end;
++  fun skipping () = skip_mode = "1" andalso ! depth > 0;
++  fun skipping_b () = skip_on andalso ! depth > 0;
+   val clears = Synchronized.var "Lean_Built.clears" ([]: (unit -> unit) list);
+   fun clear () = List.app (fn f => f ()) (Synchronized.value clears);
+ end;

@@ -41,16 +41,19 @@ HOL -> CIC_Base -> CIC_Model -> CIC_Port -> Lean_Init -> GRH_Chain_1 -> ... -> G
 GRH_Base -> GRH_Statement      (ROOT; loaded into GRH_Lean from sources)
 ```
 
-## State (2026-12-05)
+## State (2026-12-07)
 
-- Chain: 232,620 declarations certified, 32 not yet (records of run 35); the remaining ones are
-  being resolved by re-proofs and by sessions of their own.
-- Not migrated yet: the working data (`export/mod6`, `plans6`, the chain's sessions, `cones`) and
-  the compiled tools are still in the old checkout `D:\Code\grh-lean`, and the scripts copied here
-  still name that directory. The move is to be made when no check is running there: move the
-  checkout to `grh-lean/` here and add it as a submodule (which keeps its build), move the working
-  directories up to here, replace the absolute paths in the scripts.
-- Not done: the export has the five theorems of `src/Main.lean` as roots; for the final theorem
-  it needs `GRHBridge.nonvanishingElementary` as a root as well (the driver must import the bridge
-  file). The bridge for `ℝ` and `ℂ` (`BRIDGE.md`, sections 4 and 7). A chain run with proofs
-  and without fast-forward.
+- The final theorem checks: `Final/GRH_Lean` builds on the chain with proofs (`chain_p`, last
+  session `GRH_Chain_53`, every module checked, no failures recorded). Its theorems
+  (`riemann_hypothesis`, `zeta_eq_zero_Re`, `dirichlet_L_nonvanishing` and the
+  Dirichlet L-function statements of `src/Main.lean`) rest on the oracle
+  `Code_Generator.holds_by_evaluation` alone, and on no axioms beyond Pure, HOL (`Nat`, `Set`,
+  `Hilbert_Choice`), ZFC_in_HOL and the CIC model's universes (`CIC_Sets`, `CIC_W`): the two audits
+  at the end of `GRH_Lean` check both, and fail on anything else.
+- Build: the chain in the second Isabelle user home (`D:\isa_alt`), see `chain_p/README.md`; then
+  `CHAIN_DIR=/d/Code/grh-lean/chain_p bash Final/mk_root.sh` and `Final/build_final.sh`.
+- Not migrated yet: the working data (the exports `export/mod8`, the records `plans_p`, the chain's
+  heaps and logs, `cones`) and the compiled tools are still in the old checkout `D:\Code\grh-lean`,
+  and the scripts here still name that directory; `chain_p`, `cones`, `reproofs` and `export` here
+  are copies of their working versions there. The move: move the checkout to `grh-lean/` here and
+  add it as a submodule, move the working directories up to here, replace the absolute paths.
