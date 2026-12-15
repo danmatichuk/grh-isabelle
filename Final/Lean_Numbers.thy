@@ -1,7 +1,7 @@
 (*  Lean's real and complex numbers as HOL types, from the checked environment.
 
     The environment (Lean_Env: the last theory of the chain of Lean modules) has Mathlib's Real and
-    Complex, and the declarations of lean/Bridge/GRHPort.lean: the operations of Nat, Real and
+    Complex, and the declarations of reproofs/GRHPort.lean: the operations of Nat, Real and
     Complex as plain constants, the facts that determine them, and the theorem
     GRHBridge.nonvanishingElementary stated with them. Here
 
@@ -161,7 +161,7 @@ lemma tyemb_lcomplex [lean_emb]: "tyemb lean_Complex Rep_lcomplex"
 section \<open>The constants and theorems of \<open>GRHPort\<close>\<close>
 
 text \<open>
-  Every constant of \<open>lean/Bridge/GRHPort.lean\<close> as a HOL constant \<open>L_c\<close>, and every theorem as a
+  Every constant of \<open>reproofs/GRHPort.lean\<close> as a HOL constant \<open>L_c\<close>, and every theorem as a
   HOL theorem \<open>L_t\<close> about these constants. The theorem \<open>L_nonvanishingElementary\<close> is
   \<open>Port.GRHBridge.nonvanishingElementary\<close>.
 \<close>

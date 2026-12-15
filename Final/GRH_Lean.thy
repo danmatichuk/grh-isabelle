@@ -1,6 +1,6 @@
 (*  The final theorem: GRH for Dirichlet L-functions and the Riemann hypothesis, stated with the
     AFP's zeta and Dirichlet_L (GRH_Statement.Statement_Defs), from the Lean proof as checked by
-    the checker of Leanabelle (the chain of sessions in ../chain).
+    the checker of Leanabelle (the chain of sessions in ../chain_p).
 
     Lean_Numbers has, from the checked environment, the types lreal and lcomplex for Lean's real
     and complex numbers with what the ported theorems say about them, and the ported theorem

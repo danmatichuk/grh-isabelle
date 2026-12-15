@@ -3,7 +3,7 @@
 The goal: an Isabelle/HOL theorem that states the Riemann hypothesis and GRH for Dirichlet
 L-functions with the AFP's `zeta` and `Dirichlet_L` (no reference to Lean), proved by checking
 the Lean 4 proof (`grh-lean`) with the verified Lean kernel checker of `Leanabelle` and carrying
-the checked statement over to HOL. The final theorem is to rest only on
+the checked statement over to HOL. The final theorem rests only on
 
 - the axioms of HOL and the axiom of `ZFC_in_HOL` (AFP),
 - the checker's axioms about its universes (`CIC_Sets`: `U`, closed under function spaces and
@@ -18,26 +18,24 @@ the checked statement over to HOL. The final theorem is to rest only on
 |---|---|---|
 | `Leanabelle/` | submodule: the checker (sessions `CIC_Base`, `CIC_Model`, `CIC_Port`, `Lean_Init`), the Lean export tools (`lean/`), the chain generator (`tools/make_chain.py`) | submodule |
 | `grh-lean/` | submodule: the Lean proof (`grh-compact`), unchanged | submodule (not yet added, see below) |
-| `Statement/`, `Base/`, `ROOT` | the statements in HOL and their derivations from one core statement; the HOL side of the bridge (`BRIDGE.md`) | yes |
-| `lean/Bridge/GRHBridge.lean` | Lean: the elementary form of the core statement, proved from `New.grh`; this is the theorem that is ported | yes |
-| `reproofs/` | Lean: proofs of the library that the checker cannot check as they are, proved again in smaller pieces with the same statements | yes |
-| `export/replacements.txt`, `export/ConeMods6.lean` | the export: which proofs are replaced by which re-proofs; the driver (`#port_cone_modules`) | yes |
+| `Statement/`, `ROOT` | session `GRH_Statement`: the statements in HOL, their derivations from one core statement, and the HOL side of the bridge ([BRIDGE.md](BRIDGE.md)); session `GRH_Base` (directory `Base/`, empty) is the library it builds on | yes |
+| `reproofs/` | the Lean files that the export compiles on top of `grh-compact`: the bridge, `GRHBridge.lean` (the elementary form of the core statement, proved from `New.grh`) and `GRHPort.lean` (the same restated over monomorphic wrappers, which is what is ported); and proofs of the library that the checker cannot check as they are, proved again in smaller pieces with the same statements (`*Split.lean`, `SplitTools.lean`) | yes |
+| `export/` | the export: `export8.sh` and the driver it writes (`ConeMods8.lean`), `replacements.txt` (which proofs are replaced by which re-proofs); `ConeMods6.lean` is the driver of an earlier export | yes |
 | `export/mod*/` | the exported modules (15 GB) | no |
-| `chain/known_fail.txt`, `known_slow.txt`, `special.txt`, `run_chain.sh`, `status.py` | configuration of the chain of sessions over the exported modules, and the run script | yes |
-| `chain/part*/`, `chain/ROOT`, logs | the generated sessions and the logs of the runs | no |
-| `plans6/` | the records of the runs: what each module certified, what failed, plans | no |
+| `chain_p/` | the chain of sessions with proofs that the final session builds on: ROOT, the theory of each session, the build script ([chain_p/README.md](chain_p/README.md)) | yes |
+| `chain/` | the configuration of an earlier chain run with proofs fast-forwarded (`lean_fast_forward`) | yes |
 | `cones/` | scripts to check single declarations in a cone of their own (`mk_retry.py`, `mk_split.py`, ...) | scripts only |
-| `Final/` | the final session `GRH_Lean` (`ROOT.in`, `mk_root.sh`, `GRH_Lean.thy`) and the audit | yes |
-| `PORTING.md`, `notes/` | notes from an earlier attempt (a by-hand port of the statements, proofs sorried, since removed); not part of the route above | yes |
+| `tools/` | scripts for the chain and its exports ([tools/README.md](tools/README.md)) | yes |
+| `Final/` | the final session `GRH_Lean`: `GRH_Lean.thy`, `Lean_Numbers.thy` (Lean's numbers as HOL types), `Axiom_Audit.thy`; `ROOT.in` and `mk_root.sh`, which write its ROOT; `build_final.sh` | yes |
 
-The directories `chain`, `export`, `plans6`, `cones`, `reproofs` refer to each other by relative
-paths, as they did when they were inside the checkout of `grh-lean`.
+The scripts refer to each other's directories by relative paths, as they did when they were
+inside the checkout of `grh-lean`.
 
 ## Sessions
 
 ```
-HOL -> CIC_Base -> CIC_Model -> CIC_Port -> Lean_Init -> GRH_Chain_1 -> ... -> GRH_Chain_n -> GRH_Lean
-                                                        (chain/ROOT, generated)             (Final/ROOT, generated)
+HOL -> CIC_Base -> CIC_Model -> CIC_Port -> Lean_Init -> GRH_Chain_1 -> ... -> GRH_Chain_53 -> GRH_Lean
+                                                        (chain_p/ROOT)                       (Final/ROOT, generated)
 GRH_Base -> GRH_Statement      (ROOT; loaded into GRH_Lean from sources)
 ```
 
