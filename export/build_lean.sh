@@ -22,12 +22,12 @@ for m in Dump Impl ImplRose Ops ImplGen Targets Modules ConeExport ConeModules; 
 done
 
 cd "$REPO/grh-lean/grh-compact"
-export RE_PATH=$(native "$RE") SEP
+export RE_PATH=$(native "$RE") SRC_ROOT=$(native "$REPO/reproofs") SEP
 for m in SplitTools BandLimitsSplit ComplexShellsSplit CrystallineCongruenceSplit \
     CrystallineFrobRelSplit FixedLinesSplit GaloisRepSplit KernelReductionSplit \
     LiftCharactersSplit NormalizationPullbackSplit TestEnvelopeSplit TestCoverSplit \
     GRHBridge GRHPort; do
   echo "build/reproofs: $m"
   OUT=$(native "$RE/$m.olean") SRC=$(native "$REPO/reproofs/$m.lean") \
-    lake env sh -c 'LEAN_PATH="$LEAN_PATH$SEP$RE_PATH" lean -o "$OUT" "$SRC"'
+    lake env sh -c 'LEAN_PATH="$LEAN_PATH$SEP$RE_PATH" lean --root="$SRC_ROOT" -o "$OUT" "$SRC"'
 done
