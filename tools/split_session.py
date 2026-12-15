@@ -3,7 +3,7 @@
 # the new session; later sessions are unchanged.
 #   python -I split_session.py N SUFFIX MODULE      (MODULE: the first module that stays in N)
 import os, sys, re
-os.chdir('D:/Code/grh-lean/chain_p')
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chain_p'))
 N, suf, first_mod = sys.argv[1], sys.argv[2], sys.argv[3]
 sess, newsess = f'GRH_Chain_{N}', f'GRH_Chain_{N}{suf}'
 part, newpart = f'part{N}', f'part{N}{suf}'

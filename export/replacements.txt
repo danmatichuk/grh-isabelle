@@ -1,5 +1,5 @@
 # Proofs replaced for the export (ConeExport.lean, readReplacements): original, replacement.
-# The replacements are in ../reproofs (compiled to ../reproofs_olean), with the same statements.
+# The replacements are in ../reproofs (compiled to ../build/reproofs), with the same statements.
 IsCutBessel.norm_floorForm_le Split.norm_floorForm_le
 hasBandLimits_of_isCutBessel Split.hasBandLimits_of_isCutBessel
 Filling.IsFillingLevel.exists_intermediateGroup_one_prime Filling.Split.IsFillingLevel.exists_intermediateGroup_one_prime

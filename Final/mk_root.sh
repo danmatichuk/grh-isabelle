@@ -1,9 +1,9 @@
 #!/bin/bash
-# Final/ROOT from Final/ROOT.in: on the last session of the chain as chain/ROOT has it; and
+# Final/ROOT from Final/ROOT.in: on the last session of the chain as its ROOT has it; and
 # Final/env/Lean_Env.thy, the one import of Lean_Numbers: it imports the last theory of the chain.
 cd "$(dirname "$0")"
-# the chain: CHAIN_DIR (relative to Final/ or absolute), by default ../chain
-chain=${CHAIN_DIR:-../chain}
+# the chain: CHAIN_DIR (relative to Final/ or absolute), by default ../chain_p
+chain=${CHAIN_DIR:-../chain_p}
 last=$(grep '^session ' $chain/ROOT | tail -n 1 | awk '{print $2}')
 [ -n "$last" ] || { echo "no sessions in $chain/ROOT"; exit 1; }
 # the last theory: the last word of chain/ROOT (which ends with the theories of its last session)

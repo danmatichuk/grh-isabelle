@@ -8,7 +8,12 @@ C = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(C, 'retry', 's')
 for d in ('lean', 'sexp', 'isa'):
     os.makedirs(os.path.join(R, d), exist_ok=True)
-cyg = lambda p: '/cygdrive/d' + os.path.abspath(p).replace('\\', '/')[2:]
+def cyg(p):
+    """The path as Isabelle sees it (on Windows, in its Cygwin)."""
+    p = os.path.abspath(p).replace('\\', '/')
+    if os.name == 'nt' and p[1:2] == ':':
+        return '/cygdrive/' + p[0].lower() + p[2:]
+    return p
 win = lambda p: os.path.abspath(p).replace('\\', '/')
 EXPORT = r'''
 set_option maxRecDepth 1000000 in

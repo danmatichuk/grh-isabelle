@@ -1,9 +1,19 @@
 #!/bin/bash
-# (Git Bash) the chain export with the replaced proofs; roots: the five theorems of Main.lean, the
-# bridge theorem restated for the port and every theorem of GRHPort (the wrappers' facts): export/mod8
-cd /d/Code/grh-lean/grh-compact
-export ELAN_HOME='D:\elan' PATH="/d/elan/bin:$PATH"
-OL='D:\Code\grh-lean\reproofs_olean'
+# The chain export with the replaced proofs; roots: the five theorems of Main.lean, the bridge
+# theorem restated for the port and every theorem of GRHPort (the wrappers' facts): export/mod8.
+# Needs Lean (elan) on the PATH, grh-compact built, and build/tools, build/reproofs (build_lean.sh).
+# On Windows, run it in Git Bash.
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) SEP=';'; native() { cygpath -m "$1"; } ;;
+  *) SEP=':'; native() { echo "$1"; } ;;
+esac
+export LEAN_EXTRA="$SEP$(native "$REPO/build/tools")$SEP$(native "$REPO/build/reproofs")"
+OUT=$(native "$REPO/export/mod8")
+REPL=$(native "$REPO/export/replacements.txt")
+DRIVER=$REPO/export/ConeMods8.lean
+mkdir -p "$REPO/export/mod8"
+cd "$REPO/grh-lean/grh-compact"
 mods="BandLimitsSplit ComplexShellsSplit FixedLinesSplit KernelReductionSplit LiftCharactersSplit NormalizationPullbackSplit TestEnvelopeSplit TestCoverSplit CrystallineCongruenceSplit GaloisRepSplit CrystallineFrobRelSplit GRHBridge GRHPort $EXTRA_MODS"
 {
   echo "import Main"
@@ -24,15 +34,16 @@ run_cmd do
   let roots := [`riemannHypothesis, `riemannZeta_eq_zero_re, `LFunction_ne_zero_of_half_lt_re,
     `LFunction_eq_zero_re, `LFunction_eq_zero_re_of_isPrimitive] ++ port
   IO.println s!"{port.length} roots from GRHPort"
-  let txt := "#port_cone_modules \"D:/Code/grh-lean/export/mod8\" replacing \"D:/Code/grh-lean/export/replacements.txt\" " ++
+  let txt := "#port_cone_modules \"@OUT@\" replacing \"@REPL@\" " ++
     String.intercalate " " (roots.map fun n => "\"" ++ toString n ++ "\"")
   match Parser.runParserCategory env `command txt with
   | .ok stx => elabCommand stx
   | .error e => throwError e
 EOF
-} > ../export/ConeMods8.lean
-timeout 14400 lake env sh -c "LEAN_PATH=\"\$LEAN_PATH;D:\\Code\\grh-lean\\cic-tools3;$OL\" lean --tstack=400000 ../export/ConeMods8.lean" > ../export/ConeMods8.log 2>&1
+} | sed -e "s|@OUT@|$OUT|" -e "s|@REPL@|$REPL|" > "$DRIVER"
+export DRIVER_N=$(native "$DRIVER")
+timeout 14400 lake env sh -c 'LEAN_PATH="$LEAN_PATH$LEAN_EXTRA" lean --tstack=400000 "$DRIVER_N"' > "$REPO/export/ConeMods8.log" 2>&1
 echo "export exit $?"
-tail -n 4 ../export/ConeMods8.log | cut -c1-300
-ls ../export/mod8 2>/dev/null | wc -l
-tail -n 3 ../export/mod8/modules.txt
+tail -n 4 "$REPO/export/ConeMods8.log" | cut -c1-300
+ls "$REPO/export/mod8" 2>/dev/null | wc -l
+tail -n 3 "$REPO/export/mod8/modules.txt"

@@ -1,6 +1,6 @@
 # tools
 
-Scripts for working on the chain and its exports (they name D:\Code\grh-lean, where the data is):
+Scripts for working on the chain (`../chain_p`) and its exports (`../export/mod8`):
 
 - `split_session.py N SUFFIX MODULE`: split chain session N at a module; the modules before it
   become session N<SUFFIX> with a heap of its own, N keeps the rest on top of it.

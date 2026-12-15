@@ -1,4 +1,4 @@
-(* Written to Final/ROOT by Final/mk_root.sh, with the last session of the chain (chain/ROOT) as
+(* Written to Final/ROOT by Final/mk_root.sh, with the last session of the chain (chain_p/ROOT) as
    @CHAIN@. The last theory of the chain is what env/Lean_Env.thy imports (written by mk_root.sh
    as well); Lean_Env is the one import of Lean_Numbers.
 

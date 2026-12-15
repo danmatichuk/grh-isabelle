@@ -1,22 +1,29 @@
 #!/bin/bash
-# (Git Bash) export the cones of re-proof files and check them: 600 s per declaration, guard 28 GB
-#   bash run_split.sh File1 File2 ...   (checks with the pinned checker, check_stable.sh)
-cd /d/Code/grh-lean/cones
+# Export the cones of re-proof files (reproofs/<File>.lean) and check them with the checker of
+# ../Leanabelle (check_stable.sh): 300 s per declaration, heap guard 16 GB.
+#   bash run_split.sh File1 File2 ...
+# Needs Lean (elan) on the PATH, grh-compact built and ../build/tools, ../build/reproofs
+# (../export/build_lean.sh). The check runs here if Isabelle does (ISABELLE, AFP as for
+# check_stable.sh); on Windows, run this in Git Bash and the check in Isabelle's Cygwin, as printed.
+cd "$(dirname "$0")"
+REPO=$(cd .. && pwd)
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) SEP=';'; native() { cygpath -m "$1"; } ;;
+  *) SEP=':'; native() { echo "$1"; } ;;
+esac
+export LEAN_EXTRA="$SEP$(native "$REPO/build/tools")$SEP$(native "$REPO/build/reproofs")"
 python -I mk_split.py "$@" | tail -1
-export ELAN_HOME='D:\elan' PATH="/d/elan/bin:$PATH"
 sess=""
 for f in "$@"; do
-  rm -f retry/s/sexp/$f.* retry/s/isa/S_$f/*.ok retry/s/isa/S_$f/*.fail retry/s/isa/S_$f/cone.*.log
-  rm -f /c/Users/user/.isabelle/heaps/*/log/S_$f.*
-  (cd ../grh-compact && timeout 3600 lake env sh -c "LEAN_PATH=\"\$LEAN_PATH;D:\\Code\\grh-lean\\cic-tools3;D:\\Code\\grh-lean\\reproofs_olean\" lean --tstack=400000 ../cones/retry/s/lean/${f}Cone.lean" > ../cones/retry/s/lean/${f}Cone.log 2>&1)
+  rm -f retry/s/sexp/$f.*
+  export CONE=$(native "$REPO/cones/retry/s/lean/${f}Cone.lean")
+  (cd ../grh-lean/grh-compact && timeout 3600 lake env sh -c 'LEAN_PATH="$LEAN_PATH$LEAN_EXTRA" lean --tstack=400000 "$CONE"') > retry/s/lean/${f}Cone.log 2>&1
   echo "$f export exit $?: $(wc -l < retry/s/lean/$f.names 2>/dev/null) names; $(grep -c 'error' retry/s/lean/${f}Cone.log) errors"
   sess="$sess S_$f"
 done
-# watchdog: the whole check is cut after 2 hours
-MSYS_NO_PATHCONV=1 timeout 7200 /c/cygwin64/bin/bash -lc "bash /cygdrive/d/Code/grh-lean/cones/check_stable.sh $sess"
-tail -3 retry/s/check.out
-for f in "$@"; do
-  d=retry/s/isa/S_$f
-  echo "== $f: ok $(( $(grep -c . $d/$f.target.ok 2>/dev/null) - 1 )) of $(wc -l < retry/s/lean/$f.names); fail: $(tail -n +2 $d/$f.target.fail 2>/dev/null | sed 's/.*\.//' | tr '\n' ' ')"
-  grep "no result\|rejected" $d/cone.S_$f.log | cut -c1-200
-done
+if "${ISABELLE:-isabelle}" version >/dev/null 2>&1; then
+  # watchdog: the whole check is cut after 2 hours
+  timeout 7200 bash check_stable.sh $sess
+else
+  echo "now check them where Isabelle runs:  bash cones/check_stable.sh$sess"
+fi

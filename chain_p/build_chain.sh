@@ -1,29 +1,33 @@
 #!/bin/bash
-# (Cygwin) Build the chain with proofs, with the settings each session needed in the run that
-# completed it (7 Dec 2026). What the ROOT and the session theories hold is not repeated here; this
-# script adds what they cannot hold:
-#   - the Isabelle user home: the second one, D:/isa_alt, with the pinned checker
-#     (grh-isabelle/Leanabelle) registered in its etc/components;
-#   - the ML heap cap: --maxheap 30G in D:/isa_alt/.isabelle/etc/settings (ML_OPTIONS and
-#     ML_OPTIONS64); checked here, not changed;
+# Build the chain with proofs, with the settings each session needed in the run that completed it
+# (7 Dec 2026). What the ROOT and the session theories hold is not repeated here; this script adds
+# what they cannot hold:
+#   - the checker: ../Leanabelle, whose isabelle-component must be registered in the Isabelle user
+#     home (isabelle components -u <this checkout>/Leanabelle/isabelle-component);
+#   - the ML heap cap: on the machine of that run, --maxheap 30G in ML_OPTIONS and ML_OPTIONS64 of
+#     the user home's etc/settings; checked here (a warning if there is none), not changed;
 #   - ML_system_64=true (64-bit Poly/ML);
 #   - the threads of each session (below); a session whose ROOT entry sets threads uses that;
 #   - one session per build, in the order of the ROOT, stopping at the first failure;
-#   - enough free Windows commit before each session (a poly with a 30G cap needs up to about
+#   - on Windows, enough free commit before each session (a poly with a 30G cap needs up to about
 #     32 GB; "Run out of store" with RAM free means the commit limit was reached, e.g. by stray
 #     lean.exe processes).
+#
+# Environment: AFP (the thys directory of the AFP, required), ISABELLE (default: isabelle),
+# USER_HOME (Isabelle's: another user home, e.g. one with its own heaps and heap cap),
+# THREADS (default 12), MIN_COMMIT_MB (default 34000). On Windows, run it in Isabelle's Cygwin.
 #
 #   bash build_chain.sh                 every session of the ROOT, in order (built ones are skipped
 #                                        by Isabelle as up to date)
 #   bash build_chain.sh FIRST [LAST]    from session FIRST to LAST
 #
-# Log: build_chain.out (a line per session), loop/<session>.out (the build's output).
-cd /cygdrive/d/Code/grh-lean/chain_p
-
-HOME2=/cygdrive/d/isa_alt
-CAP=30G
-MIN_COMMIT_MB=34000
-DEFAULT_THREADS=12
+# Reads export/mod8 and plans_p at the top of the checkout. Log: build_chain.out (a line per
+# session), loop/<session>.out (the build's output).
+cd "$(dirname "$0")"
+ISABELLE=${ISABELLE:-isabelle}
+: "${AFP:?set AFP to the thys directory of the AFP}"
+MIN_COMMIT_MB=${MIN_COMMIT_MB:-34000}
+DEFAULT_THREADS=${THREADS:-12}
 
 # threads per session where the default was too many: at 12 the heavy modules of these sessions
 # ran side by side and thrashed at the heap cap, or ran out of store
@@ -37,11 +41,11 @@ threads_of() {
   esac
 }
 
-grep -q -- "--maxheap $CAP" $HOME2/.isabelle/etc/settings || {
-  echo "the heap cap in $HOME2/.isabelle/etc/settings is not $CAP:"; grep maxheap $HOME2/.isabelle/etc/settings
-  exit 1; }
-grep -q "grh-isabelle/Leanabelle/isabelle-component" $HOME2/.isabelle/etc/components || {
-  echo "$HOME2 does not register the pinned checker (grh-isabelle/Leanabelle)"; exit 1; }
+"$ISABELLE" options -g lean_skip_proofs >/dev/null 2>&1 || {
+  echo "the checker's options are not declared: register its component with"
+  echo "  $ISABELLE components -u $(cd .. && pwd)/Leanabelle/isabelle-component"; exit 1; }
+"$ISABELLE" getenv -b ML_OPTIONS64 | grep -q -- "--maxheap" ||
+  echo "warning: no --maxheap in ML_OPTIONS64 (the run of 7 Dec 2026 had 30G)"
 
 sessions=$(grep '^session ' ROOT | awk '{print $2}')
 if [ -n "$1" ]; then
@@ -59,8 +63,7 @@ for s in $sessions; do
     exit 1
   fi
   t=$(threads_of $s)
-  bash $HOME2/isa.sh build -b -o threads=$t -o ML_system_64=true \
-    -d /cygdrive/c/Users/user/Documents/Code/afp/thys -d /cygdrive/d/Code/grh-isabelle/Leanabelle -d . \
+  "$ISABELLE" build -b -o threads=$t -o ML_system_64=true -d "$AFP" -d ../Leanabelle -d . \
     $s > loop/$s.out 2>&1
   r=$?
   echo "$s threads $t exit $r $(grep -a 'Finished\|FAILED' loop/$s.out | tail -1)" | tee -a build_chain.out
