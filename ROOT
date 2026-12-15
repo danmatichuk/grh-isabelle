@@ -21,10 +21,10 @@ session GRH_Base in "Base" = Gauss_Sums +
 
 (* The top-level statements (RH, GRH for Dirichlet L-functions) in standard Isabelle/HOL, on the
    AFP's zeta and Dirichlet_L only, independent of any CIC formalisation: their derivation from
-   one core statement (non-vanishing of all Dirichlet L-functions in Re s > 1/2), which is the
-   only sorry (GRH_Main), and AFP-side lemmas for the bridge from the Lean proof (BRIDGE.md). *)
+   one core statement (non-vanishing of all Dirichlet L-functions in Re s > 1/2), and AFP-side
+   lemmas for the bridge from the Lean proof (BRIDGE.md). The core statement itself is proved in
+   Final/GRH_Lean.thy, from the checked Lean proof. *)
 session GRH_Statement in "Statement" = GRH_Base +
-  options [quick_and_dirty]
   theories
     Statement_Defs
     L_Zero_Symmetry
@@ -33,52 +33,3 @@ session GRH_Statement in "Statement" = GRH_Base +
     Ordered_Field_Iso
     Bridge_Elementary
     Bridge_Port
-    GRH_Main
-
-(* Earlier attempt: a by-hand port of the Lean 4 proof of the Riemann hypothesis and of GRH for
-   Dirichlet L-functions (grh-compact), statements only, proofs sorried. The directory layout
-   mirrors the Lean sources (src/Lib, src/New). Its definitions of the top-level statements come
-   from GRH_Statement (GRH_Statements.thy re-exports Statement_Defs). *)
-session GRH = GRH_Statement +
-  options [quick_and_dirty]
-  directories
-    "New"
-    "New/Columns"
-    "New/Core"
-    "New/Curve"
-    "New/Data"
-    "New/DiscreteSeries"
-    "New/Endgame"
-    "New/Exchange"
-    "New/Filling"
-    "New/Forms"
-    "New/GaloisRep"
-    "New/Heights"
-    "New/Lift"
-    "New/Patching"
-    "New/RealPlace"
-    "New/Rows"
-    "New/Seesaw"
-    "New/Selmer"
-    "New/SiegelWeil"
-    "New/Trace"
-    "New/TwistedHecke"
-    "New/Weil"
-    "Lib/Adelic"
-    "Lib/Analytic"
-    "Lib/CM"
-    "Lib/ClassField"
-    "Lib/Cohomology"
-    "Lib/Cyclotomic"
-    "Lib/DiscreteSeries"
-    "Lib/GLn"
-    "Lib/GaloisRep"
-    "Lib/General"
-    "Lib/LocalGL"
-    "Lib/PadicComparison"
-    "Lib/PadicHodge"
-    "Lib/Shimura"
-    "Lib/SiegelWeil"
-    "Lib/Weil"
-  theories
-    GRH

@@ -6,8 +6,8 @@
     and complex numbers with what the ported theorems say about them, and the ported theorem
     GRHBridge.nonvanishingElementary. Here these interpret the locale lean_numbers
     (GRH_Statement.Bridge_Port), which carries the theorem over to HOL's complex numbers and to the
-    AFP's L-functions; the five theorems of src/Main.lean follow as in GRH_Statement.GRH_Main
-    (which is not imported: there the core statement is a sorry). The theory ends with the audit
+    AFP's L-functions; the five theorems of src/Main.lean follow from it by
+    GRH_Statement.Statement_Derivations. The theory ends with the audit
     of what the theorems rest on.
 *)
 theory GRH_Lean

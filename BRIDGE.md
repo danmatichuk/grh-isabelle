@@ -17,7 +17,9 @@ except one statement, the core, which is to come from Lean through the CIC check
 | `Ordered_Field_Iso` | a complete (for sequences) Archimedean ordered field is isomorphic to `real`, uniquely (`complete_archimedean_field_iso`, `ordered_ring_hom_eq_cut_real`); a field with real and imaginary parts in it is isomorphic to `complex` (locale `complex_structure`, `complex_iso`) | none |
 | `Bridge_Elementary` | the vocabulary of the Lean bridge statement, defined for any field with `re`, `im` (`nsq`, `psum`, `elem_sums`, `elem_differentiable_at`, `elem_character`, `non_principal`, `elem_power`, `nonvanishing_elementary`); on `complex` these are HOL's notions; `nonvanishing_if_elementary`: the elementary statement on `complex` gives the core statement | none |
 | `Bridge_Port` | locale `lean_numbers`: exactly what the CIC port must provide about the types for Lean's `ℝ`, `ℂ`; inside it, transfer of the elementary statement to `complex` and `nonvanishing_if_ported`: the ported statement gives the core statement. HOL's own `real`/`complex` interpret the locale (consistency check) | none |
-| `GRH_Main` | `theorem dirichlet_L_nonvanishing: dirichlet_L_nonvanishing_right_of_half` and the five theorems of `src/Main.lean` from it | exactly the core statement |
+
+The core statement and the five theorems of `src/Main.lean` are proved in `Final/GRH_Lean.thy`
+(session `GRH_Lean`), from the checked Lean proof.
 
 On the Lean side, `grh-lean/grh-compact/Bridge/GRHBridge.lean` states and proves
 `GRHBridge.nonvanishingElementary` from `LFunction_ne_zero_of_half_lt_re` (that is, `New.grh`);
@@ -32,7 +34,7 @@ GRHBridge.nonvanishingElementary            (Lean, proved from New.grh)
   -- lean_numbers.nonvanishing_if_ported  (transfer through Ordered_Field_Iso)
   -->  nonvanishing_elementary Re Im
   -- nonvanishing_if_elementary  (Bridge_Uniqueness: identity theorem, AFP)
-  -->  dirichlet_L_nonvanishing_right_of_half      (the sorry in GRH_Main)
+  -->  dirichlet_L_nonvanishing_right_of_half      (Final/GRH_Lean.thy)
   -->  the five theorems                              (Statement_Derivations)
 ```
 
@@ -134,7 +136,7 @@ theorem dirichlet_L_nonvanishing: dirichlet_L_nonvanishing_right_of_half
   by (rule L.nonvanishing_if_ported[OF ported])
 ```
 
-closes the sorry in `GRH_Main`. Inside the locale, `cut_real :: 'r ⇒ real` (rational cuts) and
+is how `Final/GRH_Lean.thy` proves the core statement. Inside the locale, `cut_real :: 'r ⇒ real` (rational cuts) and
 `to_complex z = Complex (cut_real (re z)) (cut_real (im z))` are bijective and preserve the
 operations and the order, so transfer relations `RR`, `RC` are bi-unique and bi-total with
 transfer rules for every constant of the statement; `transfer_prover` then shows
@@ -196,8 +198,6 @@ only, all supported by the model.
 
 - `grh-lean/grh-compact/Bridge/GRHBridge.lean` (new; outside `src/`, no change to `lakefile.toml`;
   built with `lake env lean Bridge/GRHBridge.lean`).
-- `ROOT`: session `GRH_Statement` (directory `Statement/`); session `GRH` (the earlier by-hand
-  port) has `GRH_Statement` as parent.
+- `ROOT`: session `GRH_Statement` (directory `Statement/`).
 - `Statement/`: `Statement_Defs`, `L_Zero_Symmetry`, `Statement_Derivations`,
-  `Bridge_Uniqueness`, `Ordered_Field_Iso`, `Bridge_Elementary`, `Bridge_Port`, `GRH_Main`.
-- `GRH_Statements.thy`: re-exports `GRH_Statement.Statement_Defs` for the by-hand port.
+  `Bridge_Uniqueness`, `Ordered_Field_Iso`, `Bridge_Elementary`, `Bridge_Port`.

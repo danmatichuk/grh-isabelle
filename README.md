@@ -28,7 +28,7 @@ the checked statement over to HOL. The final theorem is to rest only on
 | `plans6/` | the records of the runs: what each module certified, what failed, plans | no |
 | `cones/` | scripts to check single declarations in a cone of their own (`mk_retry.py`, `mk_split.py`, ...) | scripts only |
 | `Final/` | the final session `GRH_Lean` (`ROOT.in`, `mk_root.sh`, `GRH_Lean.thy`) and the audit | yes |
-| `New/`, `Lib/`, `GRH.thy`, `GRH_Statements.thy`, `PORTING.md`, `notes/` | an earlier attempt: a by-hand port of the statements, proofs sorried; not part of the route above | yes |
+| `PORTING.md`, `notes/` | notes from an earlier attempt (a by-hand port of the statements, proofs sorried, since removed); not part of the route above | yes |
 
 The directories `chain`, `export`, `plans6`, `cones`, `reproofs` refer to each other by relative
 paths, as they did when they were inside the checkout of `grh-lean`.
