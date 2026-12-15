@@ -2,3 +2,7 @@
 	path = Leanabelle
 	url = git@github.com:danmatichuk/Leanabelle.git
 	branch = exec-checker
+[submodule "grh-lean"]
+	path = grh-lean
+	url = https://github.com/lsernau/grh-lean.git
+	branch = main

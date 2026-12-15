@@ -17,7 +17,7 @@ the checked statement over to HOL. The final theorem rests only on
 | Path | What | Tracked |
 |---|---|---|
 | `Leanabelle/` | submodule: the checker (sessions `CIC_Base`, `CIC_Model`, `CIC_Port`, `Lean_Init`), the Lean export tools (`lean/`), the chain generator (`tools/make_chain.py`) | submodule |
-| `grh-lean/` | submodule: the Lean proof (`grh-compact`), unchanged | submodule (not yet added, see below) |
+| `grh-lean/` | submodule: the Lean proof (`grh-compact`), unchanged | submodule |
 | `Statement/`, `ROOT` | session `GRH_Statement`: the statements in HOL, their derivations from one core statement, and the HOL side of the bridge ([BRIDGE.md](BRIDGE.md)); session `GRH_Base` (directory `Base/`, empty) is the library it builds on | yes |
 | `reproofs/` | the Lean files that the export compiles on top of `grh-compact`: the bridge, `GRHBridge.lean` (the elementary form of the core statement, proved from `New.grh`) and `GRHPort.lean` (the same restated over monomorphic wrappers, which is what is ported); and proofs of the library that the checker cannot check as they are, proved again in smaller pieces with the same statements (`*Split.lean`, `SplitTools.lean`) | yes |
 | `export/` | the export: `export8.sh` (it writes the driver `ConeMods8.lean` and runs it), `replacements.txt` (which proofs are replaced by which re-proofs) | yes |
@@ -50,7 +50,8 @@ GRH_Base -> GRH_Statement      (ROOT; loaded into GRH_Lean from sources)
 - Build: the chain in the second Isabelle user home (`D:\isa_alt`), see `chain_p/README.md`; then
   `CHAIN_DIR=/d/Code/grh-lean/chain_p bash Final/mk_root.sh` and `Final/build_final.sh`.
 - Not migrated yet: the working data (the exports `export/mod8`, the records `plans_p`, the chain's
-  heaps and logs, `cones`) and the compiled tools are still in the old checkout `D:\Code\grh-lean`,
-  and the scripts here still name that directory; `chain_p`, `cones`, `reproofs` and `export` here
-  are copies of their working versions there. The move: move the checkout to `grh-lean/` here and
-  add it as a submodule, move the working directories up to here, replace the absolute paths.
+  heaps and logs) and the compiled tools are still in the old checkout `D:\Code\grh-lean`, and the
+  scripts here still name that directory; `chain_p`, `cones`, `reproofs` and `export` here are
+  copies of their working versions there. The Lean proof itself is the submodule `grh-lean` (the
+  same commit as that checkout). What remains: make the scripts work from this checkout, with the
+  working data in it (untracked).
