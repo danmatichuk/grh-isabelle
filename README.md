@@ -1,5 +1,9 @@
 # GRH in Isabelle/HOL, from the Lean proof
 
+> **Note on AI use.** Nearly all of the code and documentation in this repository, including
+> the proofs, was written by AI (Claude Code), working under human direction. For an overview
+> of the trust base, see [What has to be trusted](#what-has-to-be-trusted) below.
+
 This repository proves the Riemann hypothesis, and the generalized Riemann hypothesis for
 Dirichlet L-functions, as theorems of Isabelle/HOL. It does so by checking an existing Lean 4
 proof ([grh-lean](https://github.com/lsernau/grh-lean)) with a Lean kernel checker that is

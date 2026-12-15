@@ -1,7 +1,7 @@
 [submodule "Leanabelle"]
 	path = Leanabelle
-	url = git@github.com:danmatichuk/Leanabelle.git
-	branch = exec-checker
+	url = https://github.com/danmatichuk/Leanabelle.git
+	branch = main
 [submodule "grh-lean"]
 	path = grh-lean
 	url = https://github.com/lsernau/grh-lean.git
