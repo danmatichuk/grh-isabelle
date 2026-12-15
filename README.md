@@ -1,16 +1,98 @@
 # GRH in Isabelle/HOL, from the Lean proof
 
-The goal: an Isabelle/HOL theorem that states the Riemann hypothesis and GRH for Dirichlet
-L-functions with the AFP's `zeta` and `Dirichlet_L` (no reference to Lean), proved by checking
-the Lean 4 proof (`grh-lean`) with the verified Lean kernel checker of `Leanabelle` and carrying
-the checked statement over to HOL. The final theorem rests only on
+This repository proves the Riemann hypothesis, and the generalized Riemann hypothesis for
+Dirichlet L-functions, as theorems of Isabelle/HOL. It does so by checking an existing Lean 4
+proof ([grh-lean](https://github.com/lsernau/grh-lean)) with a Lean kernel checker that is
+defined in HOL and proved sound there
+([Leanabelle](https://github.com/danmatichuk/Leanabelle)), and carrying the checked result over
+to HOL.
 
-- the axioms of HOL and the axiom of `ZFC_in_HOL` (AFP),
-- the checker's axioms about its universes (`CIC_Sets`: `U`, closed under function spaces and
-  dependent pairs; `CIC_W`: closed under W-types),
-- the oracle of the code generator (the checker runs as generated code).
+The theorems are stated with the AFP's Riemann zeta function (`Zeta_Function`) and Dirichlet
+L-functions (`Dirichlet_L`), and mention nothing of Lean. Unfolded, from `Final/GRH_Lean.thy`:
 
-`Final/Axiom_Audit.thy` checks this at the end of the final session.
+```isabelle
+theorem GRH_unfolded:
+  "zeta s = 0 ⟹ (∄n::nat. s = -2 * (of_nat n + 1)) ⟹ s ≠ 1 ⟹ Re s = 1 / 2"
+  "dirichlet_character n χ ⟹ 1 / 2 < Re s ⟹ χ ≠ principal_dchar n ∨ s ≠ 1 ⟹
+     Dirichlet_L n χ s ≠ 0"
+  "dirichlet_character n χ ⟹ 0 < Re s ⟹ Re s < 1 ⟹ Dirichlet_L n χ s = 0 ⟹ Re s = 1 / 2"
+  "primitive_dirichlet_character n χ ⟹ 0 < Re s ⟹ Re s < 1 ⟹ Dirichlet_L n χ s = 0 ⟹
+     Re s = 1 / 2"
+```
+
+`dirichlet_character` and `primitive_dirichlet_character` (`Statement/Statement_Defs.thy`) are
+the AFP's `dcharacter` and `primitive_dchar`, extended to modulus 1 as in Mathlib; the same file
+compares every convention of the Lean statements with the AFP's.
+
+## Approach
+
+```
+Lean: New.grh  (L(s, χ) ≠ 0 for Re s > 1/2, Mathlib's notions)
+  │  1. restated elementarily                       reproofs/GRHBridge.lean, GRHPort.lean
+  ▼
+Lean: Port.GRHBridge.nonvanishingElementary
+  │  2. exported with its whole proof cone          export/
+  │  3. checked, module by module, by the checker   chain_p/  (62 sessions)
+  ▼
+HOL: the theorem, over the model's ℝ and ℂ          Final/Lean_Numbers.thy
+  │  4. transferred to HOL's real and complex       Statement/Bridge_*.thy, Ordered_Field_Iso.thy
+  ▼
+HOL: Dirichlet_L n χ s ≠ 0 for Re s > 1/2          Final/GRH_Lean.thy
+  │  5. the classical derivations                   Statement/Statement_Derivations.thy
+  ▼
+HOL: RH, and GRH for Dirichlet L-functions
+```
+
+1. **An elementary statement.** Mathlib's statement involves `MulChar (ZMod N) ℂ`,
+   `hurwitzZeta`, `cpow` and Mathlib's topology, none of which has a counterpart that the
+   checker could carry over. `GRHBridge.lean` proves, from the Lean proof's main theorem, an
+   equivalent form over plain functions: any `F` that is the sum of the Dirichlet series of a
+   character `χ` for `Re s > 1` and is complex-differentiable (written out with epsilons) does
+   not vanish for `Re s > 1/2`. `GRHPort.lean` restates it over monomorphic wrappers of the
+   operations of `ℕ`, `ℝ`, `ℂ` (no type classes, no universe parameters), with the facts about
+   them that HOL will need: that `ℝ` is a complete Archimedean ordered field and `ℂ` a field
+   with real and imaginary parts. [BRIDGE.md](BRIDGE.md) has the details.
+2. **Export.** The Lean environment is exported with proofs: the cone of the five theorems of
+   `Main.lean` and of `GRHPort`: about 5,200 modules of Lean's libraries beyond `Init`, Batteries,
+   Mathlib and the project. Twelve proofs that the checker cannot check as they are were proved
+   again in smaller pieces, with the same statements, and the export takes those instead
+   (`reproofs/`, `export/replacements.txt`); the checker checks the replacements like any other
+   proof.
+3. **Checking.** The checker of Leanabelle checks the export as a chain of 62 Isabelle sessions,
+   every proof included. It is defined in HOL and proved sound against a set-theoretic model of
+   Lean's type theory (in `ZFC_in_HOL`), and it runs as code generated from its HOL definition.
+   The result is a HOL theorem that the model of the checked environment is valid.
+4. **Back to HOL.** In that model, Lean's `ℝ` and `ℂ` are sets, which become HOL types
+   (`lreal`, `lcomplex`). The checked theorems about the wrappers make them a complete
+   Archimedean ordered field and a field over it, so they are isomorphic to HOL's `real` and
+   `complex`; the elementary statement transfers along the isomorphism. On `complex` it gives
+   the non-vanishing of the AFP's `Dirichlet_L`, by the identity theorem for holomorphic
+   functions.
+5. **The statements.** RH and the zeros of Dirichlet L-functions on the critical line follow
+   from the non-vanishing by the functional equation, proved in HOL from the AFP.
+
+## What has to be trusted
+
+The final session ends with an audit of what the theorems rest on (`Final/Axiom_Audit.thy`, a
+short ML program). It fails the build if any theory has an axiom other than those listed below,
+or if a theorem's proof uses any oracle other than the code generator's; skipped or trusted Lean
+proofs would show as oracles. What remains to be trusted:
+
+- **Isabelle**: its kernel, and the axioms of Pure and HOL.
+- **`ZFC_in_HOL`** (AFP): its axiom, the type of sets.
+- **The universes of the model**: three axioms of Leanabelle (`CIC_Sets`: a hierarchy of
+  universes closed under dependent function spaces and dependent pairs; `CIC_W`: closed under
+  W-types). They say that there are inaccessible cardinals, which is the strength of Lean's own
+  type theory.
+- **The code generator and Poly/ML**: the checker runs as generated ML code, and its results enter
+  the logic through the oracle `Code_Generator.holds_by_evaluation`.
+- **The statement**: that the definitions in `Statement/Statement_Defs.thy` and the AFP's `zeta`
+  and `Dirichlet_L` mean what they are meant to.
+
+Not trusted, because everything they produce is checked or proved in HOL: Lean, its kernel and
+Mathlib; the Lean proof; the export tools; the re-proofs; the generator of the chain and its
+plans (which only choose what to load, and a module without one is loaded whole); the bridge from
+the checked theorem to the HOL statement.
 
 ## Layout
 
@@ -40,13 +122,8 @@ GRH_Base -> GRH_Statement      (ROOT; loaded into GRH_Lean from sources)
 
 ## State (2026-12-07)
 
-- The final theorem checks: `Final/GRH_Lean` builds on the chain with proofs (`chain_p`, last
-  session `GRH_Chain_53`, every module checked, no failures recorded). Its theorems
-  (`riemann_hypothesis`, `zeta_eq_zero_Re`, `dirichlet_L_nonvanishing` and the
-  Dirichlet L-function statements of `src/Main.lean`) rest on the oracle
-  `Code_Generator.holds_by_evaluation` alone, and on no axioms beyond Pure, HOL (`Nat`, `Set`,
-  `Hilbert_Choice`), ZFC_in_HOL and the CIC model's universes (`CIC_Sets`, `CIC_W`): the two audits
-  at the end of `GRH_Lean` check both, and fail on anything else.
+The final session `GRH_Lean` builds on the chain with proofs (`chain_p`, every module checked, no
+failures recorded), and both audits at its end pass.
 
 ## Build
 
