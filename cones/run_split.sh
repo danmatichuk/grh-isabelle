@@ -1,6 +1,6 @@
 #!/bin/bash
 # (Git Bash) export the cones of re-proof files and check them: 600 s per declaration, guard 28 GB
-#   bash run_split.sh File1 File2 ...
+#   bash run_split.sh File1 File2 ...   (checks with the pinned checker, check_stable.sh)
 cd /d/Code/grh-lean/cones
 python -I mk_split.py "$@" | tail -1
 export ELAN_HOME='D:\elan' PATH="/d/elan/bin:$PATH"
@@ -13,7 +13,7 @@ for f in "$@"; do
   sess="$sess S_$f"
 done
 # watchdog: the whole check is cut after 2 hours
-MSYS_NO_PATHCONV=1 timeout 7200 /c/cygwin64/bin/bash -lc "bash /cygdrive/d/Code/grh-lean/cones/check_retry28.sh s 600 1 0 $sess"
+MSYS_NO_PATHCONV=1 timeout 7200 /c/cygwin64/bin/bash -lc "bash /cygdrive/d/Code/grh-lean/cones/check_stable.sh $sess"
 tail -3 retry/s/check.out
 for f in "$@"; do
   d=retry/s/isa/S_$f

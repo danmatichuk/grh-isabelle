@@ -20,11 +20,10 @@ the checked statement over to HOL. The final theorem rests only on
 | `grh-lean/` | submodule: the Lean proof (`grh-compact`), unchanged | submodule (not yet added, see below) |
 | `Statement/`, `ROOT` | session `GRH_Statement`: the statements in HOL, their derivations from one core statement, and the HOL side of the bridge ([BRIDGE.md](BRIDGE.md)); session `GRH_Base` (directory `Base/`, empty) is the library it builds on | yes |
 | `reproofs/` | the Lean files that the export compiles on top of `grh-compact`: the bridge, `GRHBridge.lean` (the elementary form of the core statement, proved from `New.grh`) and `GRHPort.lean` (the same restated over monomorphic wrappers, which is what is ported); and proofs of the library that the checker cannot check as they are, proved again in smaller pieces with the same statements (`*Split.lean`, `SplitTools.lean`) | yes |
-| `export/` | the export: `export8.sh` and the driver it writes (`ConeMods8.lean`), `replacements.txt` (which proofs are replaced by which re-proofs); `ConeMods6.lean` is the driver of an earlier export | yes |
+| `export/` | the export: `export8.sh` (it writes the driver `ConeMods8.lean` and runs it), `replacements.txt` (which proofs are replaced by which re-proofs) | yes |
 | `export/mod*/` | the exported modules (15 GB) | no |
 | `chain_p/` | the chain of sessions with proofs that the final session builds on: ROOT, the theory of each session, the build script ([chain_p/README.md](chain_p/README.md)) | yes |
-| `chain/` | the configuration of an earlier chain run with proofs fast-forwarded (`lean_fast_forward`) | yes |
-| `cones/` | scripts to check single declarations in a cone of their own (`mk_retry.py`, `mk_split.py`, ...) | scripts only |
+| `cones/` | checking the declarations of a re-proof file in cones of their own, before a chain run (`run_split.sh`: `mk_split.py`, the export, `check_stable.sh`); `used.py`, `missing.py`: the constants a declaration of an export refers to, and those a cone lacks | scripts only |
 | `tools/` | scripts for the chain and its exports ([tools/README.md](tools/README.md)) | yes |
 | `Final/` | the final session `GRH_Lean`: `GRH_Lean.thy`, `Lean_Numbers.thy` (Lean's numbers as HOL types), `Axiom_Audit.thy`; `ROOT.in` and `mk_root.sh`, which write its ROOT; `build_final.sh` | yes |
 

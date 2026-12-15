@@ -17,5 +17,4 @@ up and ran out of store. To build it: `bash build_chain.sh` (Cygwin). It holds w
 second user home and the pinned checker, the 30G heap cap (checked, in D:/isa_alt's
 etc/settings), 64-bit Poly/ML, the threads of each session (4 for 48, 51a, 51b, 51d, 51f, 51, 52
 and 53; 1 for 50b, 51c, 51e, 51g; 12 for the rest), one session per build in the ROOT's order, and
-a check of the free Windows commit before each session. The run_*.sh scripts are the runs of
-7 Dec 2026 that got there, in order.
+a check of the free Windows commit before each session.

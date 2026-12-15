@@ -1,4 +1,0 @@
-# module  session-timeout(s)  side-check-limit(s)   # why
-New.Exchange.GridParameters 7200 1800   # Data.gridParam_interlace._proof_1_9: 222 s and 9 GB alone (2026-12-05)
-Lib.Shimura.ThetaGroup.RigidFibres 7200 900   # ThetaObject.TorusModel.isRigid_pullback: 222 s and 26.5 GB alone in its cone (2026-12-05, 30 GB heap)
-New.Seesaw.UnfoldingStages 7200 900   # Data.unfoldStage_even, Data.isGeneric_unfoldStage._f: 366 s for the two and 18.9 GB alone in their cone (2026-12-05)
