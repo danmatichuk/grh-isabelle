@@ -151,3 +151,8 @@ On Windows, run the Lean steps in Git Bash and the Isabelle steps in Isabelle's 
    7 Dec 2026 needed a 30G heap cap and fewer threads for some sessions).
 5. The final session: `bash Final/mk_root.sh`, then `bash Final/build_final.sh` (output in
    `Final/build_final.out`; the audits are at its end).
+
+## License
+
+BSD 3-Clause ([LICENSE](LICENSE)), except as listed in [NOTICE](NOTICE). The files in `reproofs/`, which re-prove theorems of grh-lean, are under the Apache License,
+Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)), as grh-lean is.
