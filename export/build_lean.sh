@@ -6,6 +6,7 @@
 #   cd grh-lean/grh-compact && lake exe cache get && lake build
 # On Windows, run it in Git Bash.
 set -e
+set -e
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) SEP=';'; native() { cygpath -m "$1"; } ;;

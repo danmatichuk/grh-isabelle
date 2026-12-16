@@ -84,9 +84,9 @@ proofs would show as oracles. What remains to be trusted:
 
 - **Isabelle**: its kernel, and the axioms of Pure and HOL.
 - **`ZFC_in_HOL`** (AFP): its axiom, the type of sets.
-- **The universes of the model**: three axioms of Leanabelle (`CIC_Sets`: a hierarchy of
-  universes closed under dependent function spaces and dependent pairs; `CIC_W`: closed under
-  W-types). They say that there are inaccessible cardinals, which is the strength of Lean's own
+- **The universes of the model**: two axioms of Leanabelle (`CIC_Sets`: a hierarchy of
+  universes closed under dependent function spaces and dependent pairs; W-types need no axiom of
+  their own). They say that there are inaccessible cardinals, which is the strength of Lean's own
   type theory.
 - **The code generator and Poly/ML**: the checker runs as generated ML code, and its results enter
   the logic through the oracle `Code_Generator.holds_by_evaluation`.
@@ -107,7 +107,7 @@ the checked theorem to the HOL statement.
 | `Statement/`, `ROOT` | session `GRH_Statement`: the statements in HOL, their derivations from one core statement, and the HOL side of the bridge ([BRIDGE.md](BRIDGE.md)); session `GRH_Base` (directory `Base/`, empty) is the library it builds on | yes |
 | `reproofs/` | the Lean files that the export compiles on top of `grh-compact`: the bridge, `GRHBridge.lean` (the elementary form of the core statement, proved from `New.grh`) and `GRHPort.lean` (the same restated over monomorphic wrappers, which is what is ported); and proofs of the library that the checker cannot check as they are, proved again in smaller pieces with the same statements (`*Split.lean`, `SplitTools.lean`) | yes |
 | `export/` | the export: `build_lean.sh` (compiles the export tools and the re-proofs into `build/`), `export8.sh` (writes the driver `ConeMods8.lean` and runs it), `replacements.txt` (which proofs are replaced by which re-proofs) | yes |
-| `export/mod8/`, `build/`, `plans_p/` | working data: the exported modules (about 3 GB), the compiled tools and re-proofs, the chain's records of what each module certified (plans, which later runs read) | no |
+| `export/mod8/`, `build/`, `plans_p/` | working data: the exported modules (about 3 GB), the compiled tools and re-proofs, the chain's records of what each module certified and what failed (written by every run; read only with the option `lean_fast_forward`, an oracle the final audit rejects) | no |
 | `chain_p/` | the chain of sessions with proofs that the final session builds on: ROOT, the theory of each session, the build script ([chain_p/README.md](chain_p/README.md)) | yes |
 | `cones/` | checking the declarations of a re-proof file in cones of their own, before a chain run (`run_split.sh`: `mk_split.py`, the export, `check_stable.sh`); `used.py`, `missing.py`: the constants a declaration of an export refers to, and those a cone lacks | scripts only |
 | `tools/` | scripts for the chain and its exports ([tools/README.md](tools/README.md)) | yes |
@@ -146,11 +146,27 @@ On Windows, run the Lean steps in Git Bash and the Isabelle steps in Isabelle's 
 
 1. The Lean project: `cd grh-lean/grh-compact && lake exe cache get && lake build`.
 2. The tools and re-proofs: `bash export/build_lean.sh` (into `build/`).
-3. The export: `bash export/export8.sh` (into `export/mod8/`).
-4. The chain: `bash chain_p/build_chain.sh` (see [chain_p/README.md](chain_p/README.md): the run of
-   7 Dec 2026 needed a 30G heap cap and fewer threads for some sessions).
-5. The final session: `bash Final/mk_root.sh`, then `bash Final/build_final.sh` (output in
+3. The modules of Lean's `Init`, which session `Lean_Init` loads: in `Leanabelle/lean`,
+   `LEAN_PATH=../../build/tools lean Export.lean` (into `Leanabelle/export/mod/`).
+4. The export: `bash export/export8.sh` (into `export/mod8/`).
+5. The chain: `bash chain_p/build_chain.sh` (see [chain_p/README.md](chain_p/README.md): it needs a heap
+   cap of 50G, `--maxheap 50G` in `ML_OPTIONS` and `ML_OPTIONS64` of the Isabelle user home's
+   `etc/settings`, and fewer threads for some sessions; on Windows, about 56 GB of free commit).
+6. The final session: `bash Final/mk_root.sh`, then `bash Final/build_final.sh` (output in
    `Final/build_final.out`; the audits are at its end).
+
+`bash build_all.sh` runs these steps in order, stopping at the first that fails; `--from STEP`
+starts at one (`lean`, `tools`, `init`, `export`, `chain`, `final`). On Windows, run it in Git
+Bash with `ISABELLE_BASH` set to the bash of Isabelle's Cygwin (e.g. `C:/cygwin64/bin/bash.exe`),
+where it runs the Isabelle steps.
+
+`bash build_all.sh --skip-proofs` checks the chain without the proofs of the Lean theorems: the
+definitions and statements are checked, the theorems are taken on the word of the checker's oracle
+`lean_skip_proofs`. It is much faster, but the result rests on that oracle, and is not the theorem
+described above. To build it, the script changes `chain_p/ROOT` (the sessions' option
+`lean_skip_proofs`) and the oracle audit of `Final/GRH_Lean.thy` (which then allows that oracle) in
+the worktree, and leaves them changed; a build with proofs refuses to start until they are undone
+(`git checkout -- chain_p/ROOT Final/GRH_Lean.thy`). Its heaps go to `build/heaps_skip`.
 
 ## License
 

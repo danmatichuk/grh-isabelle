@@ -4,18 +4,20 @@
 # what they cannot hold:
 #   - the checker: ../Leanabelle, whose isabelle-component must be registered in the Isabelle user
 #     home (isabelle components -u <this checkout>/Leanabelle/isabelle-component);
-#   - the ML heap cap: on the machine of that run, --maxheap 30G in ML_OPTIONS and ML_OPTIONS64 of
-#     the user home's etc/settings; checked here (a warning if there is none), not changed;
+#   - the ML heap cap: --maxheap in ML_OPTIONS and ML_OPTIONS64 of the user home's etc/settings;
+#     checked here (a warning if it is missing or under 50G), not changed. The run of 7 Dec 2026
+#     had 30G; with the W-types of Leanabelle built without the axiom U_W (run of 16 Dec 2026),
+#     GRH_Chain_48 ran out of store at 30G and needed 50G (its heap peaked at the 50G cap);
 #   - ML_system_64=true (64-bit Poly/ML);
 #   - the threads of each session (below); a session whose ROOT entry sets threads uses that;
 #   - one session per build, in the order of the ROOT, stopping at the first failure;
-#   - on Windows, enough free commit before each session (a poly with a 30G cap needs up to about
-#     32 GB; "Run out of store" with RAM free means the commit limit was reached, e.g. by stray
+#   - on Windows, enough free commit before each session (a poly with a 50G cap needs up to about
+#     54 GB; "Run out of store" with RAM free means the commit limit was reached, e.g. by stray
 #     lean.exe processes).
 #
 # Environment: AFP (the thys directory of the AFP, required), ISABELLE (default: isabelle),
 # USER_HOME (Isabelle's: another user home, e.g. one with its own heaps and heap cap),
-# THREADS (default 12), MIN_COMMIT_MB (default 34000). On Windows, run it in Isabelle's Cygwin.
+# THREADS (default 12), MIN_COMMIT_MB (default 56000). On Windows, run it in Isabelle's Cygwin.
 #
 #   bash build_chain.sh                 every session of the ROOT, in order (built ones are skipped
 #                                        by Isabelle as up to date)
@@ -26,7 +28,7 @@
 cd "$(dirname "$0")"
 ISABELLE=${ISABELLE:-isabelle}
 : "${AFP:?set AFP to the thys directory of the AFP}"
-MIN_COMMIT_MB=${MIN_COMMIT_MB:-34000}
+MIN_COMMIT_MB=${MIN_COMMIT_MB:-56000}
 DEFAULT_THREADS=${THREADS:-12}
 
 # threads per session where the default was too many: at 12 the heavy modules of these sessions
@@ -44,8 +46,9 @@ threads_of() {
 "$ISABELLE" options -g lean_skip_proofs >/dev/null 2>&1 || {
   echo "the checker's options are not declared: register its component with"
   echo "  $ISABELLE components -u $(cd .. && pwd)/Leanabelle/isabelle-component"; exit 1; }
-"$ISABELLE" getenv -b ML_OPTIONS64 | grep -q -- "--maxheap" ||
-  echo "warning: no --maxheap in ML_OPTIONS64 (the run of 7 Dec 2026 had 30G)"
+cap=$("$ISABELLE" getenv -b ML_OPTIONS64 | sed -n 's/.*--maxheap \([0-9]*\)G.*/\1/p')
+[ -n "$cap" ] && [ "$cap" -ge 50 ] ||
+  echo "warning: the heap cap (--maxheap in ML_OPTIONS64) is ${cap:+${cap}G, }not at least 50G: GRH_Chain_48 needs 50G"
 
 sessions=$(grep '^session ' ROOT | awk '{print $2}')
 if [ -n "$1" ]; then

@@ -43,7 +43,9 @@ EOF
 } | sed -e "s|@OUT@|$OUT|" -e "s|@REPL@|$REPL|" > "$DRIVER"
 export DRIVER_N=$(native "$DRIVER")
 timeout 14400 lake env sh -c 'LEAN_PATH="$LEAN_PATH$LEAN_EXTRA" lean --tstack=400000 "$DRIVER_N"' > "$REPO/export/ConeMods8.log" 2>&1
-echo "export exit $?"
+r=$?
+echo "export exit $r"
 tail -n 4 "$REPO/export/ConeMods8.log" | cut -c1-300
 ls "$REPO/export/mod8" 2>/dev/null | wc -l
 tail -n 3 "$REPO/export/mod8/modules.txt"
+exit $r

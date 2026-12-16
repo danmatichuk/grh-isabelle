@@ -10,5 +10,7 @@ ISABELLE=${ISABELLE:-isabelle}
 [ -f ROOT ] || { echo "no Final/ROOT: run mk_root.sh first"; exit 1; }
 "$ISABELLE" build -b -o threads=${THREADS:-12} -o ML_system_64=true \
   -d "$AFP" -d ../Leanabelle -d ../chain_p -d .. -d . GRH_Lean > build_final.out 2>&1
-echo "exit $?" >> build_final.out
+r=$?
+echo "exit $r" >> build_final.out
 tail -n 3 build_final.out
+exit $r

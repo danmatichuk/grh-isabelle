@@ -112,12 +112,12 @@ section \<open>What the theorems rest on\<close>
 text \<open>
   Axioms. Allowed: those of Pure and HOL, the one of \<open>ZFC_in_HOL\<close> (the type of sets), and the
   checker's about its universes (\<open>CIC_Sets\<close>: \<open>U\<close> with closure under function spaces and under
-  dependent pairs; \<open>CIC_W\<close>: under W-types). The audit lists every axiom of this theory and its
+  dependent pairs; W-types need no axiom of their own). The audit lists every axiom of this theory and its
   ancestors that is not a definition, by theory, and fails if another theory has one.
 \<close>
 ML \<open>
   Axiom_Audit.check_axioms
-    ["Pure", "HOL.", "ZFC_in_HOL.ZFC_in_HOL", "CIC_Base.CIC_Sets", "CIC_Model.CIC_W"] \<^theory>
+    ["Pure", "HOL.", "ZFC_in_HOL.ZFC_in_HOL", "CIC_Base.CIC_Sets"] \<^theory>
 \<close>
 
 text \<open>
